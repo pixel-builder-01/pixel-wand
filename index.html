@@ -3,132 +3,197 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Die 1.000€ Pixel-Wand</title>
+  <title>Die 1.000€ Pixel-Wand | Verewige dich!</title>
+  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background: radial-gradient(circle at top, #1e293b, #0f172a 80%);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b, #090d16 80%);
       color: #f8fafc;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 30px 15px;
+      padding: 25px 15px;
+      overflow-x: hidden;
     }
 
-    /* Kopfbereich & Fortschrittsbalken */
+    /* Animated Header */
     .header {
       text-align: center;
-      max-width: 650px;
+      max-width: 760px;
       width: 100%;
       margin-bottom: 20px;
     }
+    .badge {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      animation: pulseBadge 2s infinite;
+    }
+    @keyframes pulseBadge {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
     h1 {
-      font-size: 2.2rem;
-      background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+      font-size: 2.5rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899, #38bdf8);
+      background-size: 200% auto;
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 8px;
+      animation: gradientMove 4s linear infinite;
+      margin-bottom: 6px;
+    }
+    @keyframes gradientMove {
+      to { background-position: 200% center; }
     }
     .subtitle {
       color: #94a3b8;
       font-size: 1rem;
       margin-bottom: 18px;
     }
+
+    /* Interactive Dual-Layer Progress Bar */
     .progress-box {
-      background: rgba(30, 41, 59, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 12px 16px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
     }
     .progress-labels {
       display: flex;
       justify-content: space-between;
-      font-size: 0.9rem;
-      font-weight: bold;
+      font-size: 0.95rem;
+      font-weight: 700;
       margin-bottom: 8px;
-      color: #cbd5e1;
+    }
+    .preview-tag {
+      color: #38bdf8;
+      font-size: 0.85rem;
+      margin-left: 6px;
     }
     .progress-bar-bg {
+      position: relative;
       width: 100%;
-      height: 12px;
-      background: #0f172a;
+      height: 16px;
+      background: #020617;
       border-radius: 999px;
       overflow: hidden;
+      border: 1px solid #1e293b;
     }
-    .progress-bar-fill {
-      height: 100%;
+    .progress-bar-preview {
+      position: absolute;
+      top: 0; left: 0; height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #10b981, #38bdf8);
-      transition: width 0.3s ease;
+      background: rgba(56, 189, 248, 0.45);
+      transition: width 0.15s ease;
+    }
+    .progress-bar-sold {
+      position: absolute;
+      top: 0; left: 0; height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    /* Steuerungs-Leiste */
+    /* Controls & Quick Swatches */
     .controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       justify-content: center;
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid #334155;
-      padding: 12px 20px;
-      border-radius: 14px;
-      margin-bottom: 20px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      padding: 12px 18px;
+      border-radius: 16px;
+      margin-bottom: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
     }
-    .control-group {
+    .swatches {
       display: flex;
+      gap: 6px;
       align-items: center;
-      gap: 8px;
-      font-size: 0.9rem;
     }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.1s;
+    }
+    .swatch:hover { transform: scale(1.2); }
+    .swatch.active { border-color: white; transform: scale(1.15); }
     input[type="color"] {
       border: none;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
       cursor: pointer;
       background: none;
     }
     input[type="text"] {
-      background: #0f172a;
+      background: #020617;
       border: 1px solid #475569;
       color: white;
       padding: 8px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 0.9rem;
       outline: none;
+      width: 170px;
     }
-    input[type="text"]:focus {
-      border-color: #38bdf8;
-    }
+    input[type="text"]:focus { border-color: #38bdf8; }
     button {
       padding: 9px 16px;
       border: none;
-      border-radius: 8px;
-      font-weight: bold;
+      border-radius: 10px;
+      font-weight: 800;
       cursor: pointer;
-      transition: transform 0.1s, opacity 0.2s;
+      transition: all 0.15s;
       font-size: 0.9rem;
     }
-    button:hover { opacity: 0.9; transform: translateY(-1px); }
-    .btn-clear { background: #475569; color: white; }
+    button:hover { transform: translateY(-2px); }
+    button:active { transform: translateY(0); }
+    .btn-clear { background: #334155; color: #e2e8f0; }
     .btn-buy {
       background: linear-gradient(90deg, #10b981, #059669);
       color: white;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
     }
 
-    /* Das Pixel-Raster */
+    /* Main Workspace: Grid + Sidebar */
+    .workspace {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+      align-items: flex-start;
+      max-width: 1050px;
+      width: 100%;
+    }
+    .grid-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
     .grid-wrapper {
       padding: 10px;
-      background: #1e293b;
-      border-radius: 14px;
+      background: #0f172a;
+      border-radius: 16px;
       border: 2px solid #38bdf8;
-      box-shadow: 0 0 30px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.25);
       user-select: none;
     }
     #grid {
@@ -136,145 +201,153 @@
       grid-template-columns: repeat(50, 11px);
       grid-template-rows: repeat(50, 11px);
       gap: 1px;
-      background-color: #334155;
+      background-color: #1e293b;
     }
     .pixel {
       width: 11px;
       height: 11px;
-      background-color: #0f172a;
+      background-color: #090d16;
       cursor: crosshair;
-      transition: transform 0.05s;
+      transition: transform 0.08s, background-color 0.1s;
     }
     .pixel:hover:not(.sold) {
-      transform: scale(1.3);
-      z-index: 2;
-      box-shadow: 0 0 6px white;
+      transform: scale(1.4);
+      z-index: 3;
+      box-shadow: 0 0 8px white;
+      border-radius: 2px;
     }
-    .sold {
-      cursor: help;
+    .pixel.pop {
+      animation: popPixel 0.35s ease;
     }
+    @keyframes popPixel {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.5); box-shadow: 0 0 10px white; }
+      100% { transform: scale(1); }
+    }
+    .sold { cursor: pointer; }
 
-    /* Untere Info-Leiste */
     .footer-info {
-      margin-top: 18px;
-      font-size: 1.1rem;
-      font-weight: bold;
-      background: rgba(30, 41, 59, 0.8);
+      margin-top: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.9);
       padding: 10px 22px;
       border-radius: 999px;
       border: 1px solid #334155;
     }
     .highlight { color: #38bdf8; }
+
+    /* Sidebar: Leaderboard & Live Feed */
+    .sidebar {
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .card h3 {
+      font-size: 1rem;
+      margin-bottom: 12px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.88rem;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .rank-badge {
+      font-weight: 800;
+      color: #fbbf24;
+      margin-right: 6px;
+    }
+    .pixel-tag {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .empty-msg {
+      color: #64748b;
+      font-size: 0.85rem;
+      font-style: italic;
+    }
   </style>
 </head>
 <body>
 
   <div class="header">
+    <div class="badge">LIVE COMMUNITY EXPERIMENT</div>
     <h1>Die 1.000 € Pixel-Wand</h1>
-    <p class="subtitle">Verewige dich dauerhaft im Internet – 1 Pixel = 1 €</p>
+    <p class="subtitle">Ziehe mit der Maus über das Raster, male dein Logo & sichere dir deinen Platz!</p>
 
     <div class="progress-box">
       <div class="progress-labels">
-        <span id="soldText">Verkauft: 0 Pixel (0 €)</span>
-        <span>Ziel: 1.000 €</span>
+        <span>
+          <span id="soldText">Verkauft: 0 €</span>
+          <span class="preview-tag" id="previewText"></span>
+        </span>
+        <span id="percentText">0.0% von 1.000 €</span>
       </div>
       <div class="progress-bar-bg">
-        <div class="progress-bar-fill" id="progressBar"></div>
+        <div class="progress-bar-preview" id="progressPreview"></div>
+        <div class="progress-bar-sold" id="progressSold"></div>
       </div>
     </div>
   </div>
 
   <div class="controls">
-    <div class="control-group">
-      <label for="colorPicker">Farbe:</label>
-      <input type="color" id="colorPicker" value="#38bdf8">
+    <div class="swatches" id="swatches">
+      <div class="swatch active" style="background:#38bdf8" data-color="#38bdf8"></div>
+      <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
+      <div class="swatch" style="background:#f43f5e" data-color="#f43f5e"></div>
+      <div class="swatch" style="background:#fbbf24" data-color="#fbbf24"></div>
+      <div class="swatch" style="background:#a855f7" data-color="#a855f7"></div>
+      <div class="swatch" style="background:#ffffff" data-color="#ffffff"></div>
     </div>
-    <input type="text" id="ownerName" placeholder="Dein Name / Text..." maxlength="30">
-    <button class="btn-clear" onclick="clearSelection()">Auswahl löschen</button>
+    <input type="color" id="colorPicker" value="#38bdf8" title="Eigene Farbe wählen">
+    <input type="text" id="ownerName" placeholder="Dein Name / @Tag..." maxlength="25">
+    <button class="btn-clear" onclick="clearSelection()">Löschen</button>
     <button class="btn-buy" onclick="simulateBuy()">Pixel sichern (Test)</button>
   </div>
 
-  <div class="grid-wrapper">
-    <div id="grid"></div>
-  </div>
+  <div class="workspace">
+    <div class="grid-section">
+      <div class="grid-wrapper">
+        <div id="grid"></div>
+      </div>
+      <div class="footer-info">
+        Ausgewählt: <span class="highlight" id="selectedCount">0 Pixel</span> = <span class="highlight" id="selectedPrice">0 €</span>
+      </div>
+    </div>
 
-  <div class="footer-info">
-    Aktuell ausgewählt: <span class="highlight" id="selectedCount">0 Pixel</span> (<span class="highlight" id="selectedPrice">0 €</span>)
+    <div class="sidebar">
+      <div class="card">
+        <h3>🏆 Top Unterstützer</h3>
+        <div id="leaderboard"><div class="empty-msg">Noch keine Käufer – sei der Erste!</div></div>
+      </div>
+      <div class="card">
+        <h3>⚡ Letzte Aktivitäten</h3>
+        <div id="activityFeed"><div class="empty-msg">Warte auf die ersten Pixel...</div></div>
+      </div>
+    </div>
   </div>
 
   <script>
     const grid = document.getElementById('grid');
     const colorPicker = document.getElementById('colorPicker');
     const ownerNameInput = document.getElementById('ownerName');
-    const selectedCountEl = document.getElementById('selectedCount');
-    const selectedPriceEl = document.getElementById('selectedPrice');
-    const soldTextEl = document.getElementById('soldText');
-    const progressBarEl = document.getElementById('progressBar');
-
-    let isMouseDown = false;
-    let soldCount = 0;
-
-    document.body.onmousedown = () => { isMouseDown = true; };
-    document.body.onmouseup = () => { isMouseDown = false; };
-
-    function togglePixel(pixel) {
-      if (pixel.classList.contains('sold')) return;
-      if (pixel.classList.contains('selected')) {
-        pixel.classList.remove('selected');
-        pixel.style.backgroundColor = '#0f172a';
-      } else {
-        pixel.classList.add('selected');
-        pixel.style.backgroundColor = colorPicker.value;
-      }
-      updateSelectionInfo();
-    }
-
-    function updateSelectionInfo() {
-      const selected = document.querySelectorAll('.pixel.selected').length;
-      selectedCountEl.textContent = `${selected} Pixel`;
-      selectedPriceEl.textContent = `${selected} €`;
-    }
-
-    function clearSelection() {
-      document.querySelectorAll('.pixel.selected').forEach(p => {
-        p.classList.remove('selected');
-        p.style.backgroundColor = '#0f172a';
-      });
-      updateSelectionInfo();
-    }
-
-    function simulateBuy() {
-      const selected = document.querySelectorAll('.pixel.selected');
-      if (selected.length === 0) {
-        alert('Bitte wähle zuerst mindestens einen Pixel auf der Wand aus!');
-        return;
-      }
-      const name = ownerNameInput.value.trim() || 'Anonymer Unterstützer';
-      selected.forEach(p => {
-        p.classList.remove('selected');
-        p.classList.add('sold');
-        p.title = `Gehört: ${name}`;
-      });
-      soldCount += selected.length;
-      soldTextEl.textContent = `Verkauft: ${soldCount} Pixel (${soldCount} €)`;
-      const percent = Math.min((soldCount / 1000) * 100, 100);
-      progressBarEl.style.width = percent + '%';
-      updateSelectionInfo();
-    }
-
-    for (let i = 0; i < 2500; i++) {
-      const pixel = document.createElement('div');
-      pixel.classList.add('pixel');
-      pixel.addEventListener('mousedown', () => togglePixel(pixel));
-      pixel.addEventListener('mouseover', () => {
-        if (isMouseDown && !pixel.classList.contains('sold')) {
-          pixel.classList.add('selected');
-          pixel.style.backgroundColor = colorPicker.value;
-          updateSelectionInfo();
-        }
-      });
-      grid.appendChild(pixel);
-    }
-  </script>
-</body>
-</html>
