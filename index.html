@@ -175,7 +175,7 @@
       const sel = document.querySelectorAll('.pixel.selected').length;
       selectedCountEl.textContent = sel + ' Pixel (' + sel + ' €)';
       const soldPct = Math.min((soldCount / 1000) * 100, 100);
-      const totalPct = Math.min(((soldCount + sel) / 1000) * 100, 100);
+      const totalPct = Math.min(((soldCount + sel) / 2500) * 100, 100);
       progressSoldEl.style.width = soldPct + '%';
       progressPreviewEl.style.width = totalPct + '%';
       soldTextEl.textContent = 'Verkauft: ' + soldCount + ' €';
