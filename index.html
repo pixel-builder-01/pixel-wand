@@ -2,13 +2,12 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Die 1.000€ Pixel-Wand | Verewige dich!</title>
+  <title>Die 1.000€ Pixel-Wand</title>
   <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-family: system-ui, sans-serif;
       background: radial-gradient(circle at top, #1e1b4b, #090d16 80%);
       color: #f8fafc;
       min-height: 100vh;
@@ -16,286 +15,81 @@
       flex-direction: column;
       align-items: center;
       padding: 25px 15px;
-      overflow-x: hidden;
     }
-
-    .header {
-      text-align: center;
-      max-width: 760px;
-      width: 100%;
-      margin-bottom: 20px;
-    }
-    .badge {
-      display: inline-block;
-      background: rgba(56, 189, 248, 0.15);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #38bdf8;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      margin-bottom: 10px;
-      animation: pulseBadge 2s infinite;
-    }
-    @keyframes pulseBadge {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.04); }
-    }
+    .header { text-align: center; max-width: 720px; width: 100%; margin-bottom: 18px; }
     h1 {
-      font-size: 2.5rem;
-      font-weight: 900;
-      background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899, #38bdf8);
-      background-size: 200% auto;
+      font-size: 2.3rem;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      animation: gradientMove 4s linear infinite;
       margin-bottom: 6px;
     }
-    @keyframes gradientMove {
-      to { background-position: 200% center; }
-    }
-    .subtitle {
-      color: #94a3b8;
-      font-size: 1rem;
-      margin-bottom: 18px;
-    }
-
+    .subtitle { color: #94a3b8; margin-bottom: 15px; }
     .progress-box {
-      background: rgba(15, 23, 42, 0.85);
+      background: #0f172a;
       border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 14px 18px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      border-radius: 14px;
+      padding: 12px 16px;
     }
-    .progress-labels {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.95rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    .preview-tag {
-      color: #38bdf8;
-      font-size: 0.85rem;
-      margin-left: 6px;
-    }
+    .progress-labels { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 8px; }
+    .preview-tag { color: #38bdf8; margin-left: 6px; }
     .progress-bar-bg {
-      position: relative;
-      width: 100%;
-      height: 16px;
-      background: #020617;
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid #1e293b;
+      position: relative; width: 100%; height: 16px;
+      background: #020617; border-radius: 999px; overflow: hidden;
     }
     .progress-bar-preview {
-      position: absolute;
-      top: 0; left: 0; height: 100%;
-      width: 0%;
-      background: rgba(56, 189, 248, 0.45);
-      transition: width 0.15s ease;
+      position: absolute; top: 0; left: 0; height: 100%; width: 0%;
+      background: rgba(56, 189, 248, 0.5); transition: width 0.15s;
     }
     .progress-bar-sold {
-      position: absolute;
-      top: 0; left: 0; height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #10b981, #34d399);
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
-      transition: width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: absolute; top: 0; left: 0; height: 100%; width: 0%;
+      background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.4s;
     }
-
     .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: center;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid #334155;
-      padding: 12px 18px;
-      border-radius: 16px;
-      margin-bottom: 22px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+      background: #0f172a; border: 1px solid #334155; padding: 12px 18px;
+      border-radius: 14px; margin-bottom: 20px;
     }
-    .swatches {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      cursor: pointer;
-      border: 2px solid transparent;
-      transition: transform 0.1s;
-    }
-    .swatch:hover { transform: scale(1.2); }
+    .swatch { width: 24px; height: 24px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
     .swatch.active { border-color: white; transform: scale(1.15); }
-    input[type="color"] {
-      border: none;
-      width: 30px;
-      height: 30px;
-      border-radius: 6px;
-      cursor: pointer;
-      background: none;
-    }
+    input[type="color"] { border: none; width: 30px; height: 30px; cursor: pointer; background: none; }
     input[type="text"] {
-      background: #020617;
-      border: 1px solid #475569;
-      color: white;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      outline: none;
-      width: 170px;
+      background: #020617; border: 1px solid #475569; color: white;
+      padding: 8px 12px; border-radius: 8px; outline: none;
     }
-    input[type="text"]:focus { border-color: #38bdf8; }
-    button {
-      padding: 9px 16px;
-      border: none;
-      border-radius: 10px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.15s;
-      font-size: 0.9rem;
-    }
-    button:hover { transform: translateY(-2px); }
-    button:active { transform: translateY(0); }
-    .btn-clear { background: #334155; color: #e2e8f0; }
-    .btn-buy {
-      background: linear-gradient(90deg, #10b981, #059669);
-      color: white;
-      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
-    }
-
-    .workspace {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 24px;
-      justify-content: center;
-      align-items: flex-start;
-      max-width: 1050px;
-      width: 100%;
-    }
-    .grid-section {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    button { padding: 9px 16px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-clear { background: #334155; color: white; }
+    .btn-buy { background: #10b981; color: white; }
+    .workspace { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start; }
     .grid-wrapper {
-      padding: 10px;
-      background: #0f172a;
-      border-radius: 16px;
-      border: 2px solid #38bdf8;
-      box-shadow: 0 0 35px rgba(56, 189, 248, 0.25);
-      user-select: none;
+      padding: 10px; background: #0f172a; border-radius: 14px;
+      border: 2px solid #38bdf8; user-select: none;
     }
     #grid {
-      display: grid;
-      grid-template-columns: repeat(50, 11px);
-      grid-template-rows: repeat(50, 11px);
-      gap: 1px;
-      background-color: #1e293b;
+      display: grid; grid-template-columns: repeat(50, 11px);
+      grid-template-rows: repeat(50, 11px); gap: 1px; background: #1e293b;
     }
-    .pixel {
-      width: 11px;
-      height: 11px;
-      background-color: #090d16;
-      cursor: crosshair;
-      transition: transform 0.08s, background-color 0.1s;
-    }
-    .pixel:hover:not(.sold) {
-      transform: scale(1.4);
-      z-index: 3;
-      box-shadow: 0 0 8px white;
-      border-radius: 2px;
-    }
-    .pixel.pop {
-      animation: popPixel 0.35s ease;
-    }
-    @keyframes popPixel {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.5); box-shadow: 0 0 10px white; }
-      100% { transform: scale(1); }
-    }
-    .sold { cursor: pointer; }
-
+    .pixel { width: 11px; height: 11px; background: #090d16; cursor: crosshair; }
+    .pixel:hover:not(.sold) { transform: scale(1.35); box-shadow: 0 0 6px white; }
     .footer-info {
-      margin-top: 14px;
-      font-size: 1rem;
-      font-weight: 700;
-      background: rgba(15, 23, 42, 0.9);
-      padding: 10px 22px;
-      border-radius: 999px;
-      border: 1px solid #334155;
+      margin-top: 14px; font-weight: bold; background: #0f172a;
+      padding: 10px 20px; border-radius: 999px; border: 1px solid #334155; text-align: center;
     }
-    .highlight { color: #38bdf8; }
-
-    .sidebar {
-      width: 280px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .card {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-    }
-    .card h3 {
-      font-size: 1rem;
-      margin-bottom: 12px;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid #1e293b;
-      font-size: 0.88rem;
-    }
-    .list-item:last-child { border-bottom: none; }
-    .rank-badge {
-      font-weight: 800;
-      color: #fbbf24;
-      margin-right: 6px;
-    }
-    .pixel-tag {
-      background: rgba(16, 185, 129, 0.15);
-      color: #34d399;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 0.8rem;
-    }
-    .empty-msg {
-      color: #64748b;
-      font-size: 0.85rem;
-      font-style: italic;
-    }
+    .sidebar { width: 260px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 14px; }
+    .card h3 { font-size: 1rem; margin-bottom: 10px; }
+    .list-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+    .pixel-tag { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <div class="badge">LIVE COMMUNITY EXPERIMENT</div>
     <h1>Die 1.000 € Pixel-Wand</h1>
-    <p class="subtitle">Ziehe mit der Maus über das Raster, male dein Logo & sichere dir deinen Platz!</p>
-
+    <p class="subtitle">Ziehe mit der Maus über das Raster & sichere dir deinen Platz (1 Pixel = 1 €)</p>
     <div class="progress-box">
       <div class="progress-labels">
-        <span>
-          <span id="soldText">Verkauft: 0 €</span>
-          <span class="preview-tag" id="previewText"></span>
-        </span>
+        <span><span id="soldText">Verkauft: 0 €</span><span class="preview-tag" id="previewText"></span></span>
         <span id="percentText">0.0% von 1.000 €</span>
       </div>
       <div class="progress-bar-bg">
@@ -306,38 +100,30 @@
   </div>
 
   <div class="controls">
-    <div class="swatches" id="swatches">
-      <div class="swatch active" style="background:#38bdf8" data-color="#38bdf8"></div>
-      <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
-      <div class="swatch" style="background:#f43f5e" data-color="#f43f5e"></div>
-      <div class="swatch" style="background:#fbbf24" data-color="#fbbf24"></div>
-      <div class="swatch" style="background:#a855f7" data-color="#a855f7"></div>
-      <div class="swatch" style="background:#ffffff" data-color="#ffffff"></div>
-    </div>
-    <input type="color" id="colorPicker" value="#38bdf8" title="Eigene Farbe wählen">
-    <input type="text" id="ownerName" placeholder="Dein Name / @Tag..." maxlength="25">
-    <button class="btn-clear" onclick="clearSelection()">Löschen</button>
-    <button class="btn-buy" onclick="simulateBuy()">Pixel sichern (Test)</button>
+    <div class="swatch active" style="background:#38bdf8" data-color="#38bdf8"></div>
+    <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
+    <div class="swatch" style="background:#f43f5e" data-color="#f43f5e"></div>
+    <div class="swatch" style="background:#fbbf24" data-color="#fbbf24"></div>
+    <div class="swatch" style="background:#a855f7" data-color="#a855f7"></div>
+    <input type="color" id="colorPicker" value="#38bdf8">
+    <input type="text" id="ownerName" placeholder="Dein Name..." maxlength="25">
+    <button class="btn-clear" id="clearBtn">Löschen</button>
+    <button class="btn-buy" id="buyBtn">Pixel sichern (Test)</button>
   </div>
 
   <div class="workspace">
-    <div class="grid-section">
-      <div class="grid-wrapper">
-        <div id="grid"></div>
-      </div>
-      <div class="footer-info">
-        Ausgewählt: <span class="highlight" id="selectedCount">0 Pixel</span> = <span class="highlight" id="selectedPrice">0 €</span>
-      </div>
+    <div>
+      <div class="grid-wrapper"><div id="grid"></div></div>
+      <div class="footer-info">Ausgewählt: <span id="selectedCount" style="color:#38bdf8">0 Pixel (0 €)</span></div>
     </div>
-
     <div class="sidebar">
       <div class="card">
         <h3>🏆 Top Unterstützer</h3>
-        <div id="leaderboard"><div class="empty-msg">Noch keine Käufer – sei der Erste!</div></div>
+        <div id="leaderboard"><span style="color:#64748b;font-size:0.85rem">Noch keine Käufer</span></div>
       </div>
       <div class="card">
         <h3>⚡ Letzte Aktivitäten</h3>
-        <div id="activityFeed"><div class="empty-msg">Warte auf die ersten Pixel...</div></div>
+        <div id="activityFeed"><span style="color:#64748b;font-size:0.85rem">Warte auf Pixel...</span></div>
       </div>
     </div>
   </div>
@@ -347,5 +133,97 @@
     const colorPicker = document.getElementById('colorPicker');
     const ownerNameInput = document.getElementById('ownerName');
     const selectedCountEl = document.getElementById('selectedCount');
-    const selectedPriceEl = document.getElementById('selectedPrice');
     const soldTextEl = document.getElementById('soldText');
+    const previewTextEl = document.getElementById('previewText');
+    const percentTextEl = document.getElementById('percentText');
+    const progressSoldEl = document.getElementById('progressSold');
+    const progressPreviewEl = document.getElementById('progressPreview');
+    const leaderboardEl = document.getElementById('leaderboard');
+    const activityFeedEl = document.getElementById('activityFeed');
+
+    let isMouseDown = false;
+    let soldCount = 0;
+    const supporters = {};
+    const activities = new Array();
+
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.onclick = () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        colorPicker.value = sw.dataset.color;
+      };
+    });
+
+    document.body.onmousedown = () => { isMouseDown = true; };
+    document.body.onmouseup = () => { isMouseDown = false; };
+
+    function updateUI() {
+      const sel = document.querySelectorAll('.pixel.selected').length;
+      selectedCountEl.textContent = sel + ' Pixel (' + sel + ' €)';
+      const soldPct = Math.min((soldCount / 1000) * 100, 100);
+      const totalPct = Math.min(((soldCount + sel) / 1000) * 100, 100);
+      progressSoldEl.style.width = soldPct + '%';
+      progressPreviewEl.style.width = totalPct + '%';
+      soldTextEl.textContent = 'Verkauft: ' + soldCount + ' €';
+      previewTextEl.textContent = sel > 0 ? ' (+' + sel + ' € Vorschau)' : '';
+      percentTextEl.textContent = totalPct.toFixed(1) + '% von 1.000 €';
+    }
+
+    function paint(pixel, drag) {
+      if (pixel.classList.contains('sold')) return;
+      if (drag) {
+        pixel.classList.add('selected');
+        pixel.style.backgroundColor = colorPicker.value;
+      } else {
+        if (pixel.classList.contains('selected')) {
+          pixel.classList.remove('selected');
+          pixel.style.backgroundColor = '#090d16';
+        } else {
+          pixel.classList.add('selected');
+          pixel.style.backgroundColor = colorPicker.value;
+        }
+      }
+      updateUI();
+    }
+
+    document.getElementById('clearBtn').onclick = () => {
+      document.querySelectorAll('.pixel.selected').forEach(p => {
+        p.classList.remove('selected');
+        p.style.backgroundColor = '#090d16';
+      });
+      updateUI();
+    };
+
+    document.getElementById('buyBtn').onclick = () => {
+      const sel = document.querySelectorAll('.pixel.selected');
+      if (sel.length === 0) return alert('Bitte male zuerst Pixel auf die Wand!');
+      const name = ownerNameInput.value.trim() || 'Anonym';
+      const count = sel.length;
+      sel.forEach(p => {
+        p.classList.remove('selected');
+        p.classList.add('sold');
+        p.title = 'Gehört: ' + name;
+      });
+      soldCount += count;
+      supporters[name] = (supporters[name] || 0) + count;
+      activities.unshift({ name: name, count: count });
+
+      const top = Object.entries(supporters).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      leaderboardEl.innerHTML = top.map((item, i) =>
+        '<div class="list-item"><span><b>#' + (i + 1) + '</b> ' + item[0] + '</span><span class="pixel-tag">' + item[1] + ' €</span></div>'
+      ).join('');
+
+      activityFeedEl.innerHTML = activities.slice(0, 5).map(act =>
+        '<div class="list-item"><span>' + act.name + '</span><span class="pixel-tag">+' + act.count + ' Px</span></div>'
+      ).join('');
+
+      if (window.confetti) confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      updateUI();
+    };
+
+    for (let i = 0; i < 2500; i++) {
+      const px = document.createElement('div');
+      px.className = 'pixel';
+      px.onmousedown = (e) => { e.preventDefault(); paint(px, false); };
+      px.onmouseover = () => { if (isMouseDown) paint(px, true); };
+      grid.appendChild(px);
