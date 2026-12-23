@@ -46,7 +46,7 @@
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
       background: #0f172a; border: 1px solid #334155; padding: 12px 18px;
-      border-radius: 14px; margin-bottom: 20px; max-width: 850px;
+      border-radius: 14px; margin-bottom: 20px; max-width: 880px;
     }
     .swatch { width: 24px; height: 24px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
     .swatch.active { border-color: white; transform: scale(1.15); }
@@ -55,9 +55,14 @@
       background: #020617; border: 1px solid #475569; color: white;
       padding: 8px 12px; border-radius: 8px; outline: none; font-size: 0.9rem;
     }
-    button { padding: 9px 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    button, .file-label {
+      padding: 9px 14px; border: none; border-radius: 8px;
+      font-weight: bold; cursor: pointer; font-size: 0.9rem; display: inline-block;
+    }
+    .btn-mode { background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; }
+    .btn-mode.active { background: #38bdf8; color: #090d16; }
+    .file-label { background: #6366f1; color: white; }
     .btn-clear { background: #334155; color: white; }
-    .btn-img { background: #6366f1; color: white; }
     .btn-buy { background: #10b981; color: white; }
     .workspace { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start; }
     .grid-wrapper {
@@ -69,7 +74,7 @@
       grid-template-rows: repeat(50, 11px); gap: 1px; background: #1e293b;
     }
     .pixel { width: 11px; height: 11px; background: #090d16; cursor: crosshair; }
-    .pixel:hover:not(.sold) { transform: scale(1.35); box-shadow: 0 0 6px white; z-index: 2; }
+    .pixel:hover:not(.sold) { box-shadow: inset 0 0 0 1px white; }
     .footer-info {
       margin-top: 14px; font-weight: bold; background: #0f172a;
       padding: 10px 20px; border-radius: 999px; border: 1px solid #334155; text-align: center;
@@ -84,7 +89,7 @@
 <body>
   <div class="header">
     <h1>Die 1.000 € Pixel-Wand</h1>
-    <p class="subtitle">Markiere Pixel, wähle eine Farbe oder füge ein Bild aus dem Internet ein!</p>
+    <p class="subtitle">Ziehe ein Viereck auf der Wand auf & lade dein Bild hoch (1 Pixel = 1 €)</p>
     <div class="progress-box">
       <div class="progress-labels">
         <span><span id="soldText">Verkauft: 0 €</span><span class="preview-tag" id="previewText"></span></span>
@@ -97,14 +102,14 @@
     </div>
   </div>
   <div class="controls">
+    <button class="btn-mode active" id="modeRectBtn">⬜ Viereck ziehen</button>
+    <button class="btn-mode" id="modeBrushBtn">✏️ Stift</button>
     <div class="swatch active" style="background:#38bdf8" data-color="#38bdf8"></div>
     <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
     <div class="swatch" style="background:#f43f5e" data-color="#f43f5e"></div>
-    <div class="swatch" style="background:#fbbf24" data-color="#fbbf24"></div>
     <input type="color" id="colorPicker" value="#38bdf8">
     <input type="text" id="ownerName" placeholder="Dein Name..." maxlength="25" style="width:130px">
-    <input type="text" id="imgUrl" placeholder="Bild-Link (https://...)" style="width:190px">
-    <button class="btn-img" id="applyImgBtn">Bild auf Pixel legen</button>
+    <label class="file-label">📁 Bild hochladen<input type="file" id="imgUpload" accept="image/*" style="display:none"></label>
     <button class="btn-clear" id="clearBtn">Löschen</button>
     <button class="btn-buy" id="buyBtn">Sichern (Test)</button>
   </div>
@@ -124,11 +129,10 @@
       </div>
     </div>
   </div>
-    <script>
+  <script>
     const grid = document.getElementById('grid');
     const colorPicker = document.getElementById('colorPicker');
     const ownerNameInput = document.getElementById('ownerName');
-    const imgUrlInput = document.getElementById('imgUrl');
     const selectedCountEl = document.getElementById('selectedCount');
     const soldTextEl = document.getElementById('soldText');
     const previewTextEl = document.getElementById('previewText');
@@ -138,10 +142,24 @@
     const leaderboardEl = document.getElementById('leaderboard');
     const activityFeedEl = document.getElementById('activityFeed');
 
-    let isMouseDown = false;
+    let toolMode = 'rect';
+    let isDragging = false;
+    let startX = 0, startY = 0;
     let soldCount = 0;
     const supporters = {};
     const activities = [];
+    const pixels = [];
+
+    document.getElementById('modeRectBtn').onclick = (e) => {
+      toolMode = 'rect';
+      e.target.classList.add('active');
+      document.getElementById('modeBrushBtn').classList.remove('active');
+    };
+    document.getElementById('modeBrushBtn').onclick = (e) => {
+      toolMode = 'brush';
+      e.target.classList.add('active');
+      document.getElementById('modeRectBtn').classList.remove('active');
+    };
 
     document.querySelectorAll('.swatch').forEach(sw => {
       sw.onclick = () => {
@@ -151,8 +169,7 @@
       };
     });
 
-    document.body.onmousedown = () => { isMouseDown = true; };
-    document.body.onmouseup = () => { isMouseDown = false; };
+    document.body.onmouseup = () => { isDragging = false; };
 
     function updateUI() {
       const sel = document.querySelectorAll('.pixel.selected').length;
@@ -167,67 +184,67 @@
     }
 
     function resetPixel(p) {
+      if (p.classList.contains('sold')) return;
       p.classList.remove('selected');
       p.style.backgroundColor = '#090d16';
       p.style.backgroundImage = 'none';
     }
 
-    function paint(pixel, drag) {
-      if (pixel.classList.contains('sold')) return;
-      if (drag) {
-        pixel.classList.add('selected');
-        pixel.style.backgroundImage = 'none';
-        pixel.style.backgroundColor = colorPicker.value;
-      } else {
-        if (pixel.classList.contains('selected')) {
-          resetPixel(pixel);
-        } else {
-          pixel.classList.add('selected');
-          pixel.style.backgroundImage = 'none';
-          pixel.style.backgroundColor = colorPicker.value;
+    function selectRect(x1, y1, x2, y2) {
+      pixels.forEach(resetPixel);
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          const p = pixels[y * 50 + x];
+          if (p && !p.classList.contains('sold')) {
+            p.classList.add('selected');
+            p.style.backgroundColor = colorPicker.value;
+          }
         }
       }
       updateUI();
     }
 
-    document.getElementById('applyImgBtn').onclick = () => {
-      const url = imgUrlInput.value.trim();
+    document.getElementById('imgUpload').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
-      if (!url) return alert('Bitte füge zuerst einen Bild-Link ein!');
-      if (sel.length === 0) return alert('Markiere zuerst Pixel auf der Wand!');
-
-      let minX = 50, maxX = 0, minY = 50, maxY = 0;
-      sel.forEach(p => {
-        const x = Number(p.dataset.x);
-        const y = Number(p.dataset.y);
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      });
-
-      const widthPx = (maxX - minX + 1) * 12;
-      const heightPx = (maxY - minY + 1) * 12;
-
-      sel.forEach(p => {
-        const x = Number(p.dataset.x);
-        const y = Number(p.dataset.y);
-        const posX = (x - minX) * 12;
-        const posY = (y - minY) * 12;
-        p.style.backgroundImage = 'url("' + url + '")';
-        p.style.backgroundSize = widthPx + 'px ' + heightPx + 'px';
-        p.style.backgroundPosition = '-' + posX + 'px -' + posY + 'px';
-      });
+      if (sel.length === 0) {
+        alert('Ziehe zuerst mit gedrückter Maus ein Viereck auf der Wand auf!');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        let minX = 50, maxX = 0, minY = 50, maxY = 0;
+        sel.forEach(p => {
+          const x = Number(p.dataset.x), y = Number(p.dataset.y);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        });
+        const w = (maxX - minX + 1) * 12, h = (maxY - minY + 1) * 12;
+        sel.forEach(p => {
+          const px = (Number(p.dataset.x) - minX) * 12;
+          const py = (Number(p.dataset.y) - minY) * 12;
+          p.style.backgroundImage = 'url("' + dataUrl + '")';
+          p.style.backgroundSize = w + 'px ' + h + 'px';
+          p.style.backgroundPosition = '-' + px + 'px -' + py + 'px';
+        });
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
     };
 
     document.getElementById('clearBtn').onclick = () => {
-      document.querySelectorAll('.pixel.selected').forEach(resetPixel);
+      pixels.forEach(resetPixel);
       updateUI();
     };
 
     document.getElementById('buyBtn').onclick = () => {
       const sel = document.querySelectorAll('.pixel.selected');
-      if (sel.length === 0) return alert('Bitte male zuerst Pixel auf die Wand!');
+      if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
       const name = ownerNameInput.value.trim() || 'Anonym';
       const count = sel.length;
       sel.forEach(p => {
@@ -255,11 +272,36 @@
     for (let i = 0; i < 2500; i++) {
       const px = document.createElement('div');
       px.className = 'pixel';
-      px.dataset.x = i % 50;
-      px.dataset.y = Math.floor(i / 50);
-      px.onmousedown = (e) => { e.preventDefault(); paint(px, false); };
-      px.onmouseover = () => { if (isMouseDown) paint(px, true); };
+      const x = i % 50, y = Math.floor(i / 50);
+      px.dataset.x = x;
+      px.dataset.y = y;
+      px.onmousedown = (e) => {
+        e.preventDefault();
+        if (px.classList.contains('sold')) return;
+        isDragging = true;
+        startX = x; startY = y;
+        if (toolMode === 'rect') {
+          selectRect(startX, startY, x, y);
+        } else {
+          px.classList.toggle('selected');
+          px.style.backgroundImage = 'none';
+          px.style.backgroundColor = px.classList.contains('selected') ? colorPicker.value : '#090d16';
+          updateUI();
+        }
+      };
+      px.onmouseover = () => {
+        if (!isDragging) return;
+        if (toolMode === 'rect') {
+          selectRect(startX, startY, x, y);
+        } else if (!px.classList.contains('sold')) {
+          px.classList.add('selected');
+          px.style.backgroundImage = 'none';
+          px.style.backgroundColor = colorPicker.value;
+          updateUI();
+        }
+      };
       grid.appendChild(px);
+      pixels.push(px);
     }
   </script>
 </body>
