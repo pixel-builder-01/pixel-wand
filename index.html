@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Meine Pixel-Wand (1 Pixel = 1 €)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #111827;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 { margin-bottom: 5px; }
+    p { color: #9ca3af; margin-bottom: 20px; }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(50, 12px);
+      grid-template-rows: repeat(50, 12px);
+      gap: 1px;
+      background-color: #374151;
+      border: 3px solid #60a5fa;
+    }
+    .pixel {
+      width: 12px;
+      height: 12px;
+      background-color: #1f2937;
+      cursor: pointer;
+    }
+    .pixel:hover {
+      background-color: #60a5fa;
+    }
+    .selected {
+      background-color: #10b981 !important;
+    }
+    #info {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Meine Pixel-Wand</h1>
+  <p>Klicke auf Pixel, um sie auszuwählen (1 Pixel = 1 €)</p>
+  <div id="grid"></div>
+  <div id="info">Ausgewählt: 0 Pixel (0 €)</div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const info = document.getElementById('info');
+    let count = 0;
+
+    for (let i = 0; i < 2500; i++) {
+      const pixel = document.createElement('div');
+      pixel.classList.add('pixel');
+      pixel.addEventListener('click', () => {
+        pixel.classList.toggle('selected');
+        count += pixel.classList.contains('selected') ? 1 : -1;
+        info.textContent = `Ausgewählt: ${count} Pixel (${count} €)`;
+      });
+      grid.appendChild(pixel);
+    }
+  </script>
+</body>
+</html>
