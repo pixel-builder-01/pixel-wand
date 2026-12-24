@@ -20,12 +20,35 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
     }
     .subtitle { color: #94a3b8; margin-bottom: 15px; }
-    .progress-box { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 12px 16px; }
+    .progress-box { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 12px 16px; transition: all 0.5s ease; }
+    .progress-box.goal-reached {
+      border-color: #fbbf24;
+      box-shadow: 0 0 25px rgba(251, 191, 36, 0.4);
+    }
     .progress-labels { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 8px; }
     .preview-tag { color: #38bdf8; margin-left: 6px; }
     .progress-bar-bg { position: relative; width: 100%; height: 16px; background: #020617; border-radius: 999px; overflow: hidden; }
     .progress-bar-preview { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: rgba(56, 189, 248, 0.5); transition: width 0.15s; }
     .progress-bar-sold { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.4s; }
+    .progress-box.goal-reached .progress-bar-sold {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24, #fef08a);
+    }
+    .goal-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(251, 191, 36, 0.35), rgba(245, 158, 11, 0.2));
+      border: 1px solid #fbbf24;
+      border-radius: 8px;
+      color: #fde047;
+      font-weight: bold;
+      font-size: 0.95rem;
+      animation: pulseGold 2s infinite;
+    }
+    @keyframes pulseGold {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
       background: #0f172a; border: 1px solid #334155; padding: 12px 18px; border-radius: 14px; margin-bottom: 16px; max-width: 1080px;
@@ -50,7 +73,11 @@
     .grid-outer { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
     .grid-scroll {
       max-width: 84vw; overflow: auto; border-radius: 14px; border: 2px solid #38bdf8;
-      background: #0f172a; padding: 10px; margin: 0 22px;
+      background: #0f172a; padding: 10px; margin: 0 22px; transition: border-color 0.5s, box-shadow 0.5s;
+    }
+    .grid-scroll.goal-reached {
+      border-color: #fbbf24;
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.3);
     }
     #grid {
       --px-size: 11px;
@@ -59,9 +86,7 @@
       grid-template-rows: repeat(50, var(--px-size));
       gap: 1px; background: #1e293b; touch-action: none; user-select: none;
     }
-    #grid.scroll-mode { touch-action: auto; }
     .pixel { width: var(--px-size); height: var(--px-size); background: #090d16; cursor: crosshair; }
-    #grid.scroll-mode .pixel { cursor: grab; }
     .pixel:hover:not(.sold) { box-shadow: inset 0 0 0 1px white; }
     .scroll-hint { font-size: 0.78rem; color: #64748b; margin-top: 6px; text-align: center; }
     .footer-info { margin-top: 12px; font-weight: bold; background: #0f172a; padding: 10px 20px; border-radius: 999px; border: 1px solid #334155; text-align: center; }
@@ -86,7 +111,7 @@
   <div class="header" id="topAnchor">
     <h1>Die 2.500 € Pixel-Wand</h1>
     <p class="subtitle">Ziehe ein Viereck auf der Wand auf & lade dein Bild hoch (1 Pixel = 1 €)</p>
-    <div class="progress-box">
+    <div class="progress-box" id="progressBox">
       <div class="progress-labels">
         <span><span id="soldText">Verkauft: 0 €</span><span class="preview-tag" id="previewText"></span></span>
         <span id="percentText">0.0% von 2.500 €</span>
@@ -95,13 +120,13 @@
         <div class="progress-bar-preview" id="progressPreview"></div>
         <div class="progress-bar-sold" id="progressSold"></div>
       </div>
+      <div class="goal-banner" id="goalBanner">🎉 ZIEL ERREICHT! Alle 2.500 € Pixel sind vergeben – Danke an alle! 🎉</div>
     </div>
   </div>
 
   <div class="controls">
     <button class="btn-mode active" id="modeRectBtn">⬜ Viereck</button>
     <button class="btn-mode" id="modeBrushBtn">✏️ Stift</button>
-    <button class="btn-mode" id="modeScrollBtn">✋ Scrollen</button>
     <div class="swatch active" style="background:#38bdf8" data-color="#38bdf8"></div>
     <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
     <div class="swatch" style="background:#f43f5e" data-color="#f43f5e"></div>
@@ -121,7 +146,7 @@
 
   <div class="workspace">
     <div class="grid-outer">
-      <div class="grid-scroll"><div id="grid"></div></div>
+      <div class="grid-scroll" id="gridScroll"><div id="grid"></div></div>
       <div class="scroll-hint">💡 Am Handy: Links/rechts neben dem blauen Rahmen wischen zum Scrollen</div>
       <div class="footer-info">Ausgewählt: <span id="selectedCount" style="color:#38bdf8">0 Pixel (0 €)</span></div>
       <div class="inspect-box" id="inspectBox">Tippe oder fahre über verkaufte Pixel für Infos</div>
@@ -151,6 +176,9 @@
     const percentTextEl = document.getElementById('percentText');
     const progressSoldEl = document.getElementById('progressSold');
     const progressPreviewEl = document.getElementById('progressPreview');
+    const progressBoxEl = document.getElementById('progressBox');
+    const goalBannerEl = document.getElementById('goalBanner');
+    const gridScrollEl = document.getElementById('gridScroll');
     const leaderboardEl = document.getElementById('leaderboard');
     const activityFeedEl = document.getElementById('activityFeed');
     const buyBtn = document.getElementById('buyBtn');
@@ -163,6 +191,7 @@
     let soldCount = 0;
     let currentImageData = null;
     let currentPxSize = 11;
+    let finaleTriggered = false;
     let db = null;
     const supporters = {};
     const activities = [];
@@ -173,20 +202,16 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    function setMode(mode, btnId) {
-      toolMode = mode;
-      document.querySelectorAll('.btn-mode').forEach(b => b.classList.remove('active'));
-      document.getElementById(btnId).classList.add('active');
-      if (mode === 'scroll') {
-        grid.classList.add('scroll-mode');
-      } else {
-        grid.classList.remove('scroll-mode');
-      }
-    }
-
-    document.getElementById('modeRectBtn').onclick = () => setMode('rect', 'modeRectBtn');
-    document.getElementById('modeBrushBtn').onclick = () => setMode('brush', 'modeBrushBtn');
-    document.getElementById('modeScrollBtn').onclick = () => setMode('scroll', 'modeScrollBtn');
+    document.getElementById('modeRectBtn').onclick = (e) => {
+      toolMode = 'rect';
+      e.target.classList.add('active');
+      document.getElementById('modeBrushBtn').classList.remove('active');
+    };
+    document.getElementById('modeBrushBtn').onclick = (e) => {
+      toolMode = 'brush';
+      e.target.classList.add('active');
+      document.getElementById('modeRectBtn').classList.remove('active');
+    };
 
     function resetPixel(p) {
       if (p.classList.contains('sold')) return;
@@ -194,6 +219,52 @@
       p.style.backgroundColor = '#090d16';
       p.style.backgroundImage = 'none';
       delete p.dataset.origW;
+    }
+
+    function triggerGrandFinale() {
+      if (finaleTriggered) return;
+      finaleTriggered = true;
+
+      progressBoxEl.classList.add('goal-reached');
+      gridScrollEl.classList.add('goal-reached');
+      goalBannerEl.style.display = 'block';
+
+      if (!window.confetti) return;
+
+      const duration = 5000;
+      const end = Date.now() + duration;
+      const colors = ['#fbbf24', '#38bdf8', '#a855f7', '#ec4899', '#34d399'];
+
+      (function frame() {
+        confetti({
+          particleCount: 6,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.7 },
+          colors: colors
+        });
+        confetti({
+          particleCount: 6,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.7 },
+          colors: colors
+        });
+
+        if (Date.now() < end) {
+          requestAnimationFrame(frame);
+        }
+      }());
+
+      setTimeout(() => {
+        confetti({
+          particleCount: 150,
+          spread: 120,
+          startVelocity: 45,
+          origin: { y: 0.5 },
+          colors: colors
+        });
+      }, 400);
     }
 
     function updateUI() {
@@ -206,6 +277,10 @@
       soldTextEl.textContent = 'Verkauft: ' + soldCount + ' €';
       previewTextEl.textContent = sel > 0 ? ' (+' + sel + ' € Vorschau)' : '';
       percentTextEl.textContent = totalPct.toFixed(1) + '% von 2.500 €';
+
+      if (soldCount >= 2500) {
+        triggerGrandFinale();
+      }
     }
 
     function selectRect(x1, y1, x2, y2) {
@@ -226,7 +301,7 @@
     }
 
     function handleMoveAt(x, y) {
-      if (!isDragging || toolMode === 'scroll') return;
+      if (!isDragging) return;
       if (toolMode === 'rect') {
         selectRect(startX, startY, x, y);
       } else {
@@ -258,7 +333,6 @@
 
       px.onmousedown = (e) => {
         if (px.classList.contains('sold')) { showInspect(px); return; }
-        if (toolMode === 'scroll') return;
         e.preventDefault();
         isDragging = true;
         startX = x; startY = y;
@@ -279,7 +353,6 @@
 
       px.ontouchstart = (e) => {
         if (px.classList.contains('sold')) { showInspect(px); return; }
-        if (toolMode === 'scroll') return;
         e.preventDefault();
         isDragging = true;
         startX = x; startY = y;
@@ -298,7 +371,7 @@
     }
 
     grid.ontouchmove = (e) => {
-      if (!isDragging || toolMode === 'scroll') return;
+      if (!isDragging) return;
       e.preventDefault();
       const touch = e.touches[0];
       const target = document.elementFromPoint(touch.clientX, touch.clientY);
@@ -511,7 +584,9 @@
       renderPurchase(data && data[0] ? data[0] : newEntry);
       currentImageData = null;
       ownerMsgInput.value = '';
-      if (window.confetti) confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      if (soldCount < 2500 && window.confetti) {
+        confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      }
       refreshLists();
       updateUI();
     };
