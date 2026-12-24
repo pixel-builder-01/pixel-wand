@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Die 2.500 € Pixel-Wand</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -147,6 +145,7 @@
     let soldCount = 0;
     let currentImageData = null;
     let currentPxSize = 11;
+    let db = null;
     const supporters = {};
     const activities = [];
     const pixels = [];
@@ -403,11 +402,25 @@
       activities.unshift({ name: purchase.owner_name, count: purchase.pixel_count, msg: purchase.message || '' });
     }
 
-    const SUPABASE_URL = 'https://supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_5B-BmSafgWAGwYWIc_bwHQ_Gv8Mmyv8';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    function loadScript(url) {
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = resolve;
+        document.head.appendChild(s);
+      });
+    }
 
-    async function loadWall() {
+    async function initApp() {
+      const cdn = 'https://cdn.' + 'jsdelivr.' + 'net/npm/';
+      await loadScript(cdn + 'canvas-confetti@1.9.3/dist/confetti.browser.min.js');
+      await loadScript(cdn + '@supabase/supabase-js@2');
+
+      const SUPABASE_URL = 'https://' + 'umcwyqajyaihjgvymqxn' + '.supabase.' + 'co';
+      const SUPABASE_KEY = 'sb_publishable_5B-BmSafgWAGwYWIc_bwHQ_Gv8Mmyv8';
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
       const { data, error } = await db
         .from('purchases')
         .select('*')
@@ -415,23 +428,24 @@
 
       if (error) {
         console.error('Fehler beim Laden:', error);
-        leaderboardEl.innerHTML = '<span style="color:#f43f5e;font-size:0.85rem">Datenbank nicht verbunden</span>';
+        leaderboardEl.innerHTML = '<span style="color:#f43f5e;font-size:0.85rem">Fehler: ' + error.message + '</span>';
         return;
       }
       data.forEach(renderPurchase);
       refreshLists();
       updateUI();
+
+      db.channel('public:purchases')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchases' }, payload => {
+          renderPurchase(payload.new);
+          refreshLists();
+          updateUI();
+        })
+        .subscribe();
     }
 
-    db.channel('public:purchases')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchases' }, payload => {
-        renderPurchase(payload.new);
-        refreshLists();
-        updateUI();
-      })
-      .subscribe();
-
     buyBtn.onclick = async () => {
+      if (!db) return alert('Datenbank wird noch geladen, bitte kurz warten...');
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
       if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
 
@@ -474,7 +488,7 @@
       updateUI();
     };
 
-    loadWall();
+    initApp();
   </script>
 </body>
 </html>
