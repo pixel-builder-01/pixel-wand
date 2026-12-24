@@ -4,10 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Die 2.500 € Pixel-Wand</title>
-  <script>
-    document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></scr' + 'ipt>');
-    document.write('<scr' + 'ipt src="https://cdn.' + 'jsdelivr.net/npm/@supabase/supabase-js@2"></scr' + 'ipt>');
-  </script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -126,10 +124,6 @@
     </div>
   </div>
   <script>
-    const SUPABASE_URL = 'https://' + 'umcwyqajyaihjgvymqxn.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_5B-BmSafgWAGwYWIc_bwHQ_Gv8Mmyv8';
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
     const grid = document.getElementById('grid');
     const colorPicker = document.getElementById('colorPicker');
     const ownerNameInput = document.getElementById('ownerName');
@@ -158,40 +152,13 @@
     const pixels = [];
     const renderedIds = new Set();
 
-    document.getElementById('modeRectBtn').onclick = (e) => {
-      toolMode = 'rect';
-      e.target.classList.add('active');
-      document.getElementById('modeBrushBtn').classList.remove('active');
-    };
-    document.getElementById('modeBrushBtn').onclick = (e) => {
-      toolMode = 'brush';
-      e.target.classList.add('active');
-      document.getElementById('modeRectBtn').classList.remove('active');
-    };
-
-    document.querySelectorAll('.swatch').forEach(sw => {
-      sw.onclick = () => {
-        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
-        sw.classList.add('active');
-        colorPicker.value = sw.dataset.color;
-      };
-    });
-
-    zoomSlider.oninput = (e) => {
-      currentPxSize = Number(e.target.value);
-      grid.style.setProperty('--px-size', currentPxSize + 'px');
-      zoomLabel.textContent = Math.round((currentPxSize / 11) * 100) + '%';
-      const scale = (currentPxSize + 1) / 12;
-      pixels.forEach(p => {
-        if (p.dataset.origW) {
-          p.style.backgroundSize = (Number(p.dataset.origW) * scale) + 'px ' + (Number(p.dataset.origH) * scale) + 'px';
-          p.style.backgroundPosition = '-' + (Number(p.dataset.origX) * scale) + 'px -' + (Number(p.dataset.origY) * scale) + 'px';
-        }
-      });
-    };
-
-    document.body.onmouseup = () => { isDragging = false; };
-    document.body.ontouchend = () => { isDragging = false; };
+    function resetPixel(p) {
+      if (p.classList.contains('sold')) return;
+      p.classList.remove('selected');
+      p.style.backgroundColor = '#090d16';
+      p.style.backgroundImage = 'none';
+      delete p.dataset.origW;
+    }
 
     function updateUI() {
       const sel = document.querySelectorAll('.pixel.selected').length;
@@ -203,35 +170,6 @@
       soldTextEl.textContent = 'Verkauft: ' + soldCount + ' €';
       previewTextEl.textContent = sel > 0 ? ' (+' + sel + ' € Vorschau)' : '';
       percentTextEl.textContent = totalPct.toFixed(1) + '% von 2.500 €';
-    }
-
-    function refreshLists() {
-      const top = Object.entries(supporters).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      leaderboardEl.innerHTML = top.length
-        ? top.map((item, i) => '<div class="list-item"><div class="list-top"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span class="pixel-tag">' + item[1] + ' €</span></div></div>').join('')
-        : '<span style="color:#64748b;font-size:0.85rem">Noch keine Käufer</span>';
-
-      activityFeedEl.innerHTML = activities.length
-        ? activities.slice(0, 6).map(act =>
-            '<div class="list-item">' +
-              '<div class="list-top"><span>' + escapeHtml(act.name) + '</span><span class="pixel-tag">+' + act.count + ' Px</span></div>' +
-              (act.msg ? '<div class="list-msg">„' + escapeHtml(act.msg) + '“</div>' : '') +
-            '</div>'
-          ).join('')
-        : '<span style="color:#64748b;font-size:0.85rem">Warte auf Pixel...</span>';
-    }
-
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-    function resetPixel(p) {
-      if (p.classList.contains('sold')) return;
-      p.classList.remove('selected');
-      p.style.backgroundColor = '#090d16';
-      p.style.backgroundImage = 'none';
-      delete p.dataset.origW;
     }
 
     function selectRect(x1, y1, x2, y2) {
@@ -250,151 +188,6 @@
       }
       updateUI();
     }
-
-    document.getElementById('imgUpload').onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const sel = Array.from(document.querySelectorAll('.pixel.selected'));
-      if (sel.length === 0) {
-        alert('Ziehe zuerst ein Viereck auf der Wand auf!');
-        e.target.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          let minX = 50, maxX = 0, minY = 50, maxY = 0;
-          sel.forEach(p => {
-            const x = Number(p.dataset.x), y = Number(p.dataset.y);
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-          });
-          const w = (maxX - minX + 1) * 12, h = (maxY - minY + 1) * 12;
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/webp', 0.85);
-          currentImageData = dataUrl;
-          const scale = (currentPxSize + 1) / 12;
-
-          sel.forEach(p => {
-            const px = (Number(p.dataset.x) - minX) * 12;
-            const py = (Number(p.dataset.y) - minY) * 12;
-            p.dataset.origW = w; p.dataset.origH = h;
-            p.dataset.origX = px; p.dataset.origY = py;
-            p.style.backgroundImage = 'url("' + dataUrl + '")';
-            p.style.backgroundSize = (w * scale) + 'px ' + (h * scale) + 'px';
-            p.style.backgroundPosition = '-' + (px * scale) + 'px -' + (py * scale) + 'px';
-          });
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-      e.target.value = '';
-    };
-
-    document.getElementById('clearBtn').onclick = () => {
-      currentImageData = null;
-      pixels.forEach(resetPixel);
-      updateUI();
-    };
-
-    function renderPurchase(purchase) {
-      if (purchase.id && renderedIds.has(purchase.id)) return;
-      if (purchase.id) renderedIds.add(purchase.id);
-
-      const scale = (currentPxSize + 1) / 12;
-      purchase.pixels.forEach(pxData => {
-        const p = pixels[pxData.y * 50 + pxData.x];
-        if (!p) return;
-        p.classList.remove('selected');
-        p.classList.add('sold');
-        p.dataset.owner = purchase.owner_name;
-        p.dataset.msg = purchase.message || '';
-        p.title = purchase.owner_name + (purchase.message ? ': ' + purchase.message : '');
-        p.style.backgroundColor = pxData.color;
-        if (purchase.image_data && pxData.bgSize) {
-          const partsSize = pxData.bgSize.replace(/px/g, '').split(' ');
-          const partsPos = pxData.bgPos.replace(/px/g, '').replace(/-/g, '').split(' ');
-          p.dataset.origW = partsSize[0]; p.dataset.origH = partsSize[1];
-          p.dataset.origX = partsPos[0]; p.dataset.origY = partsPos[1];
-          p.style.backgroundImage = 'url("' + purchase.image_data + '")';
-          p.style.backgroundSize = (Number(partsSize[0]) * scale) + 'px ' + (Number(partsSize[1]) * scale) + 'px';
-          p.style.backgroundPosition = '-' + (Number(partsPos[0]) * scale) + 'px -' + (Number(partsPos[1]) * scale) + 'px';
-        }
-      });
-      soldCount += purchase.pixel_count;
-      supporters[purchase.owner_name] = (supporters[purchase.owner_name] || 0) + purchase.pixel_count;
-      activities.unshift({ name: purchase.owner_name, count: purchase.pixel_count, msg: purchase.message || '' });
-    }
-
-    async function loadWall() {
-      const { data, error } = await db
-        .from('purchases')
-        .select('*')
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        console.error('Fehler beim Laden:', error);
-        leaderboardEl.innerHTML = '<span style="color:#f43f5e;font-size:0.85rem">Datenbank nicht verbunden</span>';
-        return;
-      }
-      data.forEach(renderPurchase);
-      refreshLists();
-      updateUI();
-    }
-
-    db.channel('public:purchases')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchases' }, payload => {
-        renderPurchase(payload.new);
-        refreshLists();
-        updateUI();
-      })
-      .subscribe();
-
-    buyBtn.onclick = async () => {
-      const sel = Array.from(document.querySelectorAll('.pixel.selected'));
-      if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
-
-      buyBtn.disabled = true;
-      buyBtn.textContent = 'Speichert...';
-
-      const name = ownerNameInput.value.trim() || 'Anonym';
-      const msg = ownerMsgInput.value.trim();
-      const pixelPayload = sel.map(p => ({
-        x: Number(p.dataset.x),
-        y: Number(p.dataset.y),
-        color: p.style.backgroundColor,
-        bgSize: p.dataset.origW ? p.dataset.origW + 'px ' + p.dataset.origH + 'px' : '',
-        bgPos: p.dataset.origW ? '-' + p.dataset.origX + 'px -' + p.dataset.origY + 'px' : ''
-      }));
-
-      const newEntry = {
-        owner_name: name,
-        message: msg,
-        pixel_count: sel.length,
-        pixels: pixelPayload,
-        image_data: currentImageData
-      };
-
-      const { data, error } = await db.from('purchases').insert([newEntry]).select();
-
-      buyBtn.disabled = false;
-      buyBtn.textContent = 'Speichern';
-
-      if (error) {
-        alert('Fehler beim Speichern: ' + error.message);
-        return;
-      }
-
-      renderPurchase(data && data[0] ? data[0] : newEntry);
-      currentImageData = null;
-      ownerMsgInput.value = '';
-      if (window.confetti) confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
-      refreshLists();
-      updateUI();
-    };
 
     function handleMoveAt(x, y) {
       if (!isDragging) return;
@@ -474,6 +267,211 @@
       if (target && target.classList.contains('pixel')) {
         handleMoveAt(Number(target.dataset.x), Number(target.dataset.y));
       }
+    };
+
+    document.body.onmouseup = () => { isDragging = false; };
+    document.body.ontouchend = () => { isDragging = false; };
+
+    document.getElementById('modeRectBtn').onclick = (e) => {
+      toolMode = 'rect';
+      e.target.classList.add('active');
+      document.getElementById('modeBrushBtn').classList.remove('active');
+    };
+    document.getElementById('modeBrushBtn').onclick = (e) => {
+      toolMode = 'brush';
+      e.target.classList.add('active');
+      document.getElementById('modeRectBtn').classList.remove('active');
+    };
+
+    document.querySelectorAll('.swatch').forEach(sw => {
+      sw.onclick = () => {
+        document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+        sw.classList.add('active');
+        colorPicker.value = sw.dataset.color;
+      };
+    });
+
+    zoomSlider.oninput = (e) => {
+      currentPxSize = Number(e.target.value);
+      grid.style.setProperty('--px-size', currentPxSize + 'px');
+      zoomLabel.textContent = Math.round((currentPxSize / 11) * 100) + '%';
+      const scale = (currentPxSize + 1) / 12;
+      pixels.forEach(p => {
+        if (p.dataset.origW) {
+          p.style.backgroundSize = (Number(p.dataset.origW) * scale) + 'px ' + (Number(p.dataset.origH) * scale) + 'px';
+          p.style.backgroundPosition = '-' + (Number(p.dataset.origX) * scale) + 'px -' + (Number(p.dataset.origY) * scale) + 'px';
+        }
+      });
+    };
+    document.getElementById('imgUpload').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const sel = Array.from(document.querySelectorAll('.pixel.selected'));
+      if (sel.length === 0) {
+        alert('Ziehe zuerst ein Viereck auf der Wand auf!');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let minX = 50, maxX = 0, minY = 50, maxY = 0;
+          sel.forEach(p => {
+            const x = Number(p.dataset.x), y = Number(p.dataset.y);
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          });
+          const w = (maxX - minX + 1) * 12, h = (maxY - minY + 1) * 12;
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/webp', 0.85);
+          currentImageData = dataUrl;
+          const scale = (currentPxSize + 1) / 12;
+
+          sel.forEach(p => {
+            const px = (Number(p.dataset.x) - minX) * 12;
+            const py = (Number(p.dataset.y) - minY) * 12;
+            p.dataset.origW = w; p.dataset.origH = h;
+            p.dataset.origX = px; p.dataset.origY = py;
+            p.style.backgroundImage = 'url("' + dataUrl + '")';
+            p.style.backgroundSize = (w * scale) + 'px ' + (h * scale) + 'px';
+            p.style.backgroundPosition = '-' + (px * scale) + 'px -' + (py * scale) + 'px';
+          });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    };
+
+    document.getElementById('clearBtn').onclick = () => {
+      currentImageData = null;
+      pixels.forEach(resetPixel);
+      updateUI();
+    };
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function refreshLists() {
+      const top = Object.entries(supporters).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      leaderboardEl.innerHTML = top.length
+        ? top.map((item, i) => '<div class="list-item"><div class="list-top"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span class="pixel-tag">' + item[1] + ' €</span></div></div>').join('')
+        : '<span style="color:#64748b;font-size:0.85rem">Noch keine Käufer</span>';
+
+      activityFeedEl.innerHTML = activities.length
+        ? activities.slice(0, 6).map(act =>
+            '<div class="list-item">' +
+              '<div class="list-top"><span>' + escapeHtml(act.name) + '</span><span class="pixel-tag">+' + act.count + ' Px</span></div>' +
+              (act.msg ? '<div class="list-msg">„' + escapeHtml(act.msg) + '“</div>' : '') +
+            '</div>'
+          ).join('')
+        : '<span style="color:#64748b;font-size:0.85rem">Warte auf Pixel...</span>';
+    }
+
+    function renderPurchase(purchase) {
+      if (purchase.id && renderedIds.has(purchase.id)) return;
+      if (purchase.id) renderedIds.add(purchase.id);
+
+      const scale = (currentPxSize + 1) / 12;
+      purchase.pixels.forEach(pxData => {
+        const p = pixels[pxData.y * 50 + pxData.x];
+        if (!p) return;
+        p.classList.remove('selected');
+        p.classList.add('sold');
+        p.dataset.owner = purchase.owner_name;
+        p.dataset.msg = purchase.message || '';
+        p.title = purchase.owner_name + (purchase.message ? ': ' + purchase.message : '');
+        p.style.backgroundColor = pxData.color;
+        if (purchase.image_data && pxData.bgSize) {
+          const partsSize = pxData.bgSize.replace(/px/g, '').split(' ');
+          const partsPos = pxData.bgPos.replace(/px/g, '').replace(/-/g, '').split(' ');
+          p.dataset.origW = partsSize[0]; p.dataset.origH = partsSize[1];
+          p.dataset.origX = partsPos[0]; p.dataset.origY = partsPos[1];
+          p.style.backgroundImage = 'url("' + purchase.image_data + '")';
+          p.style.backgroundSize = (Number(partsSize[0]) * scale) + 'px ' + (Number(partsSize[1]) * scale) + 'px';
+          p.style.backgroundPosition = '-' + (Number(partsPos[0]) * scale) + 'px -' + (Number(partsPos[1]) * scale) + 'px';
+        }
+      });
+      soldCount += purchase.pixel_count;
+      supporters[purchase.owner_name] = (supporters[purchase.owner_name] || 0) + purchase.pixel_count;
+      activities.unshift({ name: purchase.owner_name, count: purchase.pixel_count, msg: purchase.message || '' });
+    }
+
+    const SUPABASE_URL = 'https://supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_5B-BmSafgWAGwYWIc_bwHQ_Gv8Mmyv8';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function loadWall() {
+      const { data, error } = await db
+        .from('purchases')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Fehler beim Laden:', error);
+        leaderboardEl.innerHTML = '<span style="color:#f43f5e;font-size:0.85rem">Datenbank nicht verbunden</span>';
+        return;
+      }
+      data.forEach(renderPurchase);
+      refreshLists();
+      updateUI();
+    }
+
+    db.channel('public:purchases')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchases' }, payload => {
+        renderPurchase(payload.new);
+        refreshLists();
+        updateUI();
+      })
+      .subscribe();
+
+    buyBtn.onclick = async () => {
+      const sel = Array.from(document.querySelectorAll('.pixel.selected'));
+      if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
+
+      buyBtn.disabled = true;
+      buyBtn.textContent = 'Speichert...';
+
+      const name = ownerNameInput.value.trim() || 'Anonym';
+      const msg = ownerMsgInput.value.trim();
+      const pixelPayload = sel.map(p => ({
+        x: Number(p.dataset.x),
+        y: Number(p.dataset.y),
+        color: p.style.backgroundColor,
+        bgSize: p.dataset.origW ? p.dataset.origW + 'px ' + p.dataset.origH + 'px' : '',
+        bgPos: p.dataset.origW ? '-' + p.dataset.origX + 'px -' + p.dataset.origY + 'px' : ''
+      }));
+
+      const newEntry = {
+        owner_name: name,
+        message: msg,
+        pixel_count: sel.length,
+        pixels: pixelPayload,
+        image_data: currentImageData
+      };
+
+      const { data, error } = await db.from('purchases').insert([newEntry]).select();
+
+      buyBtn.disabled = false;
+      buyBtn.textContent = 'Speichern';
+
+      if (error) {
+        alert('Fehler beim Speichern: ' + error.message);
+        return;
+      }
+
+      renderPurchase(data && data[0] ? data[0] : newEntry);
+      currentImageData = null;
+      ownerMsgInput.value = '';
+      if (window.confetti) confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+      refreshLists();
+      updateUI();
     };
 
     loadWall();
