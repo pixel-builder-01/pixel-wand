@@ -51,7 +51,7 @@
     }
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
-      background: #0f172a; border: 1px solid #334155; padding: 12px 18px; border-radius: 14px; margin-bottom: 20px; max-width: 880px;
+      background: #0f172a; border: 1px solid #334155; padding: 12px 18px; border-radius: 14px; margin-bottom: 20px; max-width: 960px;
     }
     .swatch { width: 24px; height: 24px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
     .swatch.active { border-color: white; transform: scale(1.15); }
@@ -64,6 +64,7 @@
     .btn-clear { background: #334155; color: white; }
     .btn-buy { background: #10b981; color: white; }
     .btn-buy:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-test { background: #f59e0b; color: #090d16; }
     .workspace { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start; }
     .grid-wrapper { padding: 10px; background: #0f172a; border-radius: 14px; border: 2px solid #38bdf8; user-select: none; transition: border-color 0.5s, box-shadow 0.5s; }
     .grid-wrapper.goal-reached {
@@ -108,6 +109,7 @@
     <label class="file-label">📁 Bild hochladen<input type="file" id="imgUpload" accept="image/*" style="display:none"></label>
     <button class="btn-clear" id="clearBtn">Löschen</button>
     <button class="btn-buy" id="buyBtn">Speichern</button>
+    <button class="btn-test" id="testFinaleBtn">🎆 2.500 € Test</button>
   </div>
   <div class="workspace">
     <div>
@@ -177,13 +179,23 @@
 
     document.body.onmouseup = () => { isDragging = false; };
 
-    function triggerGrandFinale() {
-      if (finaleTriggered) return;
-      finaleTriggered = true;
+    function triggerGrandFinale(isPreview = false) {
+      if (!isPreview && finaleTriggered) return;
+      if (!isPreview) finaleTriggered = true;
 
       progressBoxEl.classList.add('goal-reached');
       gridWrapperEl.classList.add('goal-reached');
       goalBannerEl.style.display = 'block';
+
+      if (isPreview && soldCount < 2500) {
+        setTimeout(() => {
+          if (soldCount < 2500) {
+            progressBoxEl.classList.remove('goal-reached');
+            gridWrapperEl.classList.remove('goal-reached');
+            goalBannerEl.style.display = 'none';
+          }
+        }, 5500);
+      }
 
       if (!window.confetti) return;
 
@@ -223,6 +235,10 @@
       }, 400);
     }
 
+    document.getElementById('testFinaleBtn').onclick = () => {
+      triggerGrandFinale(true);
+    };
+
     function updateUI() {
       const sel = document.querySelectorAll('.pixel.selected').length;
       selectedCountEl.textContent = sel + ' Pixel (' + sel + ' €)';
@@ -235,7 +251,7 @@
       percentTextEl.textContent = totalPct.toFixed(1) + '% von 2.500 €';
 
       if (soldCount >= 2500) {
-        triggerGrandFinale();
+        triggerGrandFinale(false);
       }
     }
 
