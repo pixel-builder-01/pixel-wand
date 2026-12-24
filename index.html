@@ -2,9 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Die 2.500 € Pixel-Wand</title>
- <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -28,7 +29,7 @@
     .progress-bar-sold { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.4s; }
     .controls {
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
-      background: #0f172a; border: 1px solid #334155; padding: 12px 18px; border-radius: 14px; margin-bottom: 20px; max-width: 880px;
+      background: #0f172a; border: 1px solid #334155; padding: 12px 18px; border-radius: 14px; margin-bottom: 16px; max-width: 1080px;
     }
     .swatch { width: 24px; height: 24px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
     .swatch.active { border-color: white; transform: scale(1.15); }
@@ -41,16 +42,31 @@
     .btn-clear { background: #334155; color: white; }
     .btn-buy { background: #10b981; color: white; }
     .btn-buy:disabled { opacity: 0.5; cursor: not-allowed; }
-    .workspace { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start; }
-    .grid-wrapper { padding: 10px; background: #0f172a; border-radius: 14px; border: 2px solid #38bdf8; user-select: none; }
-    #grid { display: grid; grid-template-columns: repeat(50, 11px); grid-template-rows: repeat(50, 11px); gap: 1px; background: #1e293b; }
-    .pixel { width: 11px; height: 11px; background: #090d16; cursor: crosshair; }
+    .zoom-bar {
+      display: flex; align-items: center; gap: 10px; background: #0f172a; border: 1px solid #334155;
+      padding: 6px 16px; border-radius: 999px; margin-bottom: 16px; font-size: 0.85rem; color: #cbd5e1;
+    }
+    .zoom-bar input[type="range"] { accent-color: #38bdf8; cursor: pointer; }
+    .workspace { display: flex; flex-wrap: wrap; gap: 22px; justify-content: center; align-items: flex-start; max-width: 100%; }
+    .grid-scroll { max-width: 95vw; overflow: auto; border-radius: 14px; border: 2px solid #38bdf8; background: #0f172a; padding: 10px; }
+    #grid {
+      --px-size: 11px;
+      display: grid;
+      grid-template-columns: repeat(50, var(--px-size));
+      grid-template-rows: repeat(50, var(--px-size));
+      gap: 1px; background: #1e293b; touch-action: none; user-select: none;
+    }
+    .pixel { width: var(--px-size); height: var(--px-size); background: #090d16; cursor: crosshair; }
     .pixel:hover:not(.sold) { box-shadow: inset 0 0 0 1px white; }
     .footer-info { margin-top: 14px; font-weight: bold; background: #0f172a; padding: 10px 20px; border-radius: 999px; border: 1px solid #334155; text-align: center; }
-    .sidebar { width: 260px; display: flex; flex-direction: column; gap: 14px; }
+    .inspect-box { margin-top: 8px; min-height: 24px; text-align: center; font-size: 0.9rem; color: #38bdf8; }
+    .sidebar { width: 270px; display: flex; flex-direction: column; gap: 14px; }
     .card { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 14px; }
-    .card h3 { font-size: 1rem; margin-bottom: 10px; }
-    .list-item { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+    .card h3 { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .live-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px #10b981; }
+    .list-item { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+    .list-top { display: flex; justify-content: space-between; align-items: center; }
+    .list-msg { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; font-style: italic; }
     .pixel-tag { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
   </style>
 </head>
@@ -69,22 +85,32 @@
       </div>
     </div>
   </div>
+
   <div class="controls">
-    <button class="btn-mode active" id="modeRectBtn">⬜ Viereck ziehen</button>
+    <button class="btn-mode active" id="modeRectBtn">⬜ Viereck</button>
     <button class="btn-mode" id="modeBrushBtn">✏️ Stift</button>
     <div class="swatch active" style="background:#38bdf8" data-color="#38bdf8"></div>
     <div class="swatch" style="background:#10b981" data-color="#10b981"></div>
     <div class="swatch" style="background:#f43f5e" data-color="#f43f5e"></div>
     <input type="color" id="colorPicker" value="#38bdf8">
-    <input type="text" id="ownerName" placeholder="Dein Name..." maxlength="25" style="width:130px">
-    <label class="file-label">📁 Bild hochladen<input type="file" id="imgUpload" accept="image/*" style="display:none"></label>
+    <input type="text" id="ownerName" placeholder="Dein Name..." maxlength="25" style="width:125px">
+    <input type="text" id="ownerMsg" placeholder="Kurze Nachricht (optional)..." maxlength="60" style="width:185px">
+    <label class="file-label">📁 Bild<input type="file" id="imgUpload" accept="image/*" style="display:none"></label>
     <button class="btn-clear" id="clearBtn">Löschen</button>
     <button class="btn-buy" id="buyBtn">Speichern</button>
   </div>
+
+  <div class="zoom-bar">
+    <span>🔍 Zoom:</span>
+    <input type="range" id="zoomSlider" min="8" max="22" value="11">
+    <span id="zoomLabel">100%</span>
+  </div>
+
   <div class="workspace">
     <div>
-      <div class="grid-wrapper"><div id="grid"></div></div>
+      <div class="grid-scroll"><div id="grid"></div></div>
       <div class="footer-info">Ausgewählt: <span id="selectedCount" style="color:#38bdf8">0 Pixel (0 €)</span></div>
+      <div class="inspect-box" id="inspectBox">Tippe oder fahre über verkaufte Pixel für Infos</div>
     </div>
     <div class="sidebar">
       <div class="card">
@@ -92,20 +118,22 @@
         <div id="leaderboard"><span style="color:#64748b;font-size:0.85rem">Lade Daten...</span></div>
       </div>
       <div class="card">
-        <h3>⚡ Letzte Aktivitäten</h3>
+        <h3><span>⚡ Live-Aktivitäten</span><span class="live-dot" title="Live verbunden"></span></h3>
         <div id="activityFeed"><span style="color:#64748b;font-size:0.85rem">Lade Daten...</span></div>
       </div>
     </div>
   </div>
   <script>
-    const SUPABASE_URL = 'https://umcwyqajyaihjgvymqxn.supabase.co';
+    const SUPABASE_URL = 'https://supabase.co';
     const SUPABASE_KEY = 'sb_publishable_5B-BmSafgWAGwYWIc_bwHQ_Gv8Mmyv8';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const grid = document.getElementById('grid');
     const colorPicker = document.getElementById('colorPicker');
     const ownerNameInput = document.getElementById('ownerName');
+    const ownerMsgInput = document.getElementById('ownerMsg');
     const selectedCountEl = document.getElementById('selectedCount');
+    const inspectBoxEl = document.getElementById('inspectBox');
     const soldTextEl = document.getElementById('soldText');
     const previewTextEl = document.getElementById('previewText');
     const percentTextEl = document.getElementById('percentText');
@@ -114,15 +142,20 @@
     const leaderboardEl = document.getElementById('leaderboard');
     const activityFeedEl = document.getElementById('activityFeed');
     const buyBtn = document.getElementById('buyBtn');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const zoomLabel = document.getElementById('zoomLabel');
 
     let toolMode = 'rect';
     let isDragging = false;
     let startX = 0, startY = 0;
     let soldCount = 0;
     let currentImageData = null;
+    let currentPxSize = 11;
     const supporters = {};
     const activities = [];
     const pixels = [];
+    const renderedIds = new Set();
+
     document.getElementById('modeRectBtn').onclick = (e) => {
       toolMode = 'rect';
       e.target.classList.add('active');
@@ -142,7 +175,21 @@
       };
     });
 
+    zoomSlider.oninput = (e) => {
+      currentPxSize = Number(e.target.value);
+      grid.style.setProperty('--px-size', currentPxSize + 'px');
+      zoomLabel.textContent = Math.round((currentPxSize / 11) * 100) + '%';
+      const scale = (currentPxSize + 1) / 12;
+      pixels.forEach(p => {
+        if (p.dataset.origW) {
+          p.style.backgroundSize = (Number(p.dataset.origW) * scale) + 'px ' + (Number(p.dataset.origH) * scale) + 'px';
+          p.style.backgroundPosition = '-' + (Number(p.dataset.origX) * scale) + 'px -' + (Number(p.dataset.origY) * scale) + 'px';
+        }
+      });
+    };
+
     document.body.onmouseup = () => { isDragging = false; };
+    document.body.ontouchend = () => { isDragging = false; };
 
     function updateUI() {
       const sel = document.querySelectorAll('.pixel.selected').length;
@@ -159,11 +206,16 @@
     function refreshLists() {
       const top = Object.entries(supporters).sort((a, b) => b[1] - a[1]).slice(0, 5);
       leaderboardEl.innerHTML = top.length
-        ? top.map((item, i) => '<div class="list-item"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span class="pixel-tag">' + item[1] + ' €</span></div>').join('')
+        ? top.map((item, i) => '<div class="list-item"><div class="list-top"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span class="pixel-tag">' + item[1] + ' €</span></div></div>').join('')
         : '<span style="color:#64748b;font-size:0.85rem">Noch keine Käufer</span>';
 
       activityFeedEl.innerHTML = activities.length
-        ? activities.slice(0, 5).map(act => '<div class="list-item"><span>' + escapeHtml(act.name) + '</span><span class="pixel-tag">+' + act.count + ' Px</span></div>').join('')
+        ? activities.slice(0, 6).map(act =>
+            '<div class="list-item">' +
+              '<div class="list-top"><span>' + escapeHtml(act.name) + '</span><span class="pixel-tag">+' + act.count + ' Px</span></div>' +
+              (act.msg ? '<div class="list-msg">„' + escapeHtml(act.msg) + '“</div>' : '') +
+            '</div>'
+          ).join('')
         : '<span style="color:#64748b;font-size:0.85rem">Warte auf Pixel...</span>';
     }
 
@@ -172,12 +224,12 @@
       div.textContent = str;
       return div.innerHTML;
     }
-
     function resetPixel(p) {
       if (p.classList.contains('sold')) return;
       p.classList.remove('selected');
       p.style.backgroundColor = '#090d16';
       p.style.backgroundImage = 'none';
+      delete p.dataset.origW;
     }
 
     function selectRect(x1, y1, x2, y2) {
@@ -202,7 +254,7 @@
       if (!file) return;
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
       if (sel.length === 0) {
-        alert('Ziehe zuerst mit gedrückter Maus ein Viereck auf der Wand auf!');
+        alert('Ziehe zuerst ein Viereck auf der Wand auf!');
         e.target.value = '';
         return;
       }
@@ -217,20 +269,21 @@
             if (y < minY) minY = y; if (y > maxY) maxY = y;
           });
           const w = (maxX - minX + 1) * 12, h = (maxY - minY + 1) * 12;
-
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
+          canvas.width = w; canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL('image/webp', 0.85);
           currentImageData = dataUrl;
+          const scale = (currentPxSize + 1) / 12;
 
           sel.forEach(p => {
             const px = (Number(p.dataset.x) - minX) * 12;
             const py = (Number(p.dataset.y) - minY) * 12;
+            p.dataset.origW = w; p.dataset.origH = h;
+            p.dataset.origX = px; p.dataset.origY = py;
             p.style.backgroundImage = 'url("' + dataUrl + '")';
-            p.style.backgroundSize = w + 'px ' + h + 'px';
-            p.style.backgroundPosition = '-' + px + 'px -' + py + 'px';
+            p.style.backgroundSize = (w * scale) + 'px ' + (h * scale) + 'px';
+            p.style.backgroundPosition = '-' + (px * scale) + 'px -' + (py * scale) + 'px';
           });
         };
         img.src = ev.target.result;
@@ -246,22 +299,32 @@
     };
 
     function renderPurchase(purchase) {
+      if (purchase.id && renderedIds.has(purchase.id)) return;
+      if (purchase.id) renderedIds.add(purchase.id);
+
+      const scale = (currentPxSize + 1) / 12;
       purchase.pixels.forEach(pxData => {
         const p = pixels[pxData.y * 50 + pxData.x];
         if (!p) return;
         p.classList.remove('selected');
         p.classList.add('sold');
-        p.title = 'Gehört: ' + purchase.owner_name;
+        p.dataset.owner = purchase.owner_name;
+        p.dataset.msg = purchase.message || '';
+        p.title = purchase.owner_name + (purchase.message ? ': ' + purchase.message : '');
         p.style.backgroundColor = pxData.color;
-        if (purchase.image_data) {
+        if (purchase.image_data && pxData.bgSize) {
+          const partsSize = pxData.bgSize.replace(/px/g, '').split(' ');
+          const partsPos = pxData.bgPos.replace(/px/g, '').replace(/-/g, '').split(' ');
+          p.dataset.origW = partsSize[0]; p.dataset.origH = partsSize[1];
+          p.dataset.origX = partsPos[0]; p.dataset.origY = partsPos[1];
           p.style.backgroundImage = 'url("' + purchase.image_data + '")';
-          p.style.backgroundSize = pxData.bgSize;
-          p.style.backgroundPosition = pxData.bgPos;
+          p.style.backgroundSize = (Number(partsSize[0]) * scale) + 'px ' + (Number(partsSize[1]) * scale) + 'px';
+          p.style.backgroundPosition = '-' + (Number(partsPos[0]) * scale) + 'px -' + (Number(partsPos[1]) * scale) + 'px';
         }
       });
       soldCount += purchase.pixel_count;
       supporters[purchase.owner_name] = (supporters[purchase.owner_name] || 0) + purchase.pixel_count;
-      activities.unshift({ name: purchase.owner_name, count: purchase.pixel_count });
+      activities.unshift({ name: purchase.owner_name, count: purchase.pixel_count, msg: purchase.message || '' });
     }
 
     async function loadWall() {
@@ -280,6 +343,14 @@
       updateUI();
     }
 
+    db.channel('public:purchases')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchases' }, payload => {
+        renderPurchase(payload.new);
+        refreshLists();
+        updateUI();
+      })
+      .subscribe();
+
     buyBtn.onclick = async () => {
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
       if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
@@ -288,22 +359,24 @@
       buyBtn.textContent = 'Speichert...';
 
       const name = ownerNameInput.value.trim() || 'Anonym';
+      const msg = ownerMsgInput.value.trim();
       const pixelPayload = sel.map(p => ({
         x: Number(p.dataset.x),
         y: Number(p.dataset.y),
         color: p.style.backgroundColor,
-        bgSize: p.style.backgroundSize || '',
-        bgPos: p.style.backgroundPosition || ''
+        bgSize: p.dataset.origW ? p.dataset.origW + 'px ' + p.dataset.origH + 'px' : '',
+        bgPos: p.dataset.origW ? '-' + p.dataset.origX + 'px -' + p.dataset.origY + 'px' : ''
       }));
 
       const newEntry = {
         owner_name: name,
+        message: msg,
         pixel_count: sel.length,
         pixels: pixelPayload,
         image_data: currentImageData
       };
 
-      const { error } = await db.from('purchases').insert([newEntry]);
+      const { data, error } = await db.from('purchases').insert([newEntry]).select();
 
       buyBtn.disabled = false;
       buyBtn.textContent = 'Speichern';
@@ -313,12 +386,37 @@
         return;
       }
 
-      renderPurchase(newEntry);
+      renderPurchase(data && data[0] ? data[0] : newEntry);
       currentImageData = null;
+      ownerMsgInput.value = '';
       if (window.confetti) confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
       refreshLists();
       updateUI();
     };
+
+    function handleMoveAt(x, y) {
+      if (!isDragging) return;
+      if (toolMode === 'rect') {
+        selectRect(startX, startY, x, y);
+      } else {
+        const p = pixels[y * 50 + x];
+        if (p && !p.classList.contains('sold')) {
+          p.classList.add('selected');
+          p.style.backgroundImage = 'none';
+          p.style.backgroundColor = colorPicker.value;
+          updateUI();
+        }
+      }
+    }
+
+    function showInspect(px) {
+      if (px.classList.contains('sold')) {
+        const text = px.dataset.msg
+          ? '👤 ' + px.dataset.owner + ': „' + px.dataset.msg + '“'
+          : '👤 Reserviert von: ' + px.dataset.owner;
+        inspectBoxEl.textContent = text;
+      }
+    }
 
     for (let i = 0; i < 2500; i++) {
       const px = document.createElement('div');
@@ -326,9 +424,10 @@
       const x = i % 50, y = Math.floor(i / 50);
       px.dataset.x = x;
       px.dataset.y = y;
+
       px.onmousedown = (e) => {
         e.preventDefault();
-        if (px.classList.contains('sold')) return;
+        if (px.classList.contains('sold')) { showInspect(px); return; }
         isDragging = true;
         startX = x; startY = y;
         if (toolMode === 'rect') {
@@ -340,20 +439,40 @@
           updateUI();
         }
       };
+
       px.onmouseover = () => {
-        if (!isDragging) return;
+        showInspect(px);
+        handleMoveAt(x, y);
+      };
+
+      px.ontouchstart = (e) => {
+        if (px.classList.contains('sold')) { showInspect(px); return; }
+        e.preventDefault();
+        isDragging = true;
+        startX = x; startY = y;
         if (toolMode === 'rect') {
           selectRect(startX, startY, x, y);
-        } else if (!px.classList.contains('sold')) {
-          px.classList.add('selected');
+        } else {
+          px.classList.toggle('selected');
           px.style.backgroundImage = 'none';
-          px.style.backgroundColor = colorPicker.value;
+          px.style.backgroundColor = px.classList.contains('selected') ? colorPicker.value : '#090d16';
           updateUI();
         }
       };
+
       grid.appendChild(px);
       pixels.push(px);
     }
+
+    grid.ontouchmove = (e) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      const target = document.elementFromPoint(touch.clientX, touch.clientY);
+      if (target && target.classList.contains('pixel')) {
+        handleMoveAt(Number(target.dataset.x), Number(target.dataset.y));
+      }
+    };
 
     loadWall();
   </script>
