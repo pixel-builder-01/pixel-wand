@@ -71,17 +71,20 @@
     .btn-buy { background: #10b981; color: white; }
     .btn-buy:disabled { opacity: 0.5; cursor: not-allowed; }
     .sub-bar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
       margin-bottom: 14px;
     }
     .zoom-bar {
       display: flex; align-items: center; gap: 10px; background: #0f172a; border: 1px solid #334155;
-      padding: 6px 16px; border-radius: 999px; font-size: 0.85rem; color: #cbd5e1;
+      padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; color: #cbd5e1;
     }
     .zoom-bar input[type="range"] { accent-color: #38bdf8; cursor: pointer; }
-    .btn-share {
+    .btn-pill {
       background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8;
-      border-radius: 999px; padding: 7px 14px; font-size: 0.85rem; font-weight: bold;
+      border-radius: 999px; padding: 7px 13px; font-size: 0.84rem; font-weight: bold;
+    }
+    .btn-pill.active {
+      background: #38bdf8; color: #090d16;
     }
     .workspace { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; max-width: 100%; }
     .grid-outer { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
@@ -100,6 +103,10 @@
       grid-template-columns: repeat(50, var(--px-size));
       grid-template-rows: repeat(50, var(--px-size));
       gap: 1px; background: #1e293b; touch-action: none; user-select: none;
+    }
+    #grid.no-grid {
+      gap: 0px;
+      background: #090d16;
     }
     #grid.scroll-mode { touch-action: auto; }
     .pixel { width: var(--px-size); height: var(--px-size); background: #090d16; cursor: crosshair; }
@@ -173,7 +180,9 @@
       <input type="range" id="zoomSlider" min="5" max="22" value="11">
       <span id="zoomLabel">100%</span>
     </div>
-    <button class="btn-share" id="shareBtn">🔗 Wand teilen</button>
+    <button class="btn-pill" id="toggleGridBtn">👁️ Ohne Gitter</button>
+    <button class="btn-pill" id="downloadBtn">📸 Wand als Bild</button>
+    <button class="btn-pill" id="shareBtn">🔗 Teilen</button>
   </div>
 
   <div class="workspace">
@@ -219,6 +228,8 @@
     const zoomSlider = document.getElementById('zoomSlider');
     const zoomLabel = document.getElementById('zoomLabel');
     const shareBtn = document.getElementById('shareBtn');
+    const toggleGridBtn = document.getElementById('toggleGridBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
 
     let toolMode = 'rect';
     let isDragging = false;
@@ -241,6 +252,63 @@
 
     document.getElementById('scrollTopBtn').onclick = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    toggleGridBtn.onclick = () => {
+      const hidden = grid.classList.toggle('no-grid');
+      toggleGridBtn.classList.toggle('active', hidden);
+      toggleGridBtn.textContent = hidden ? '👁️ Mit Gitter' : '👁️ Ohne Gitter';
+    };
+
+    downloadBtn.onclick = async () => {
+      const origText = downloadBtn.textContent;
+      downloadBtn.textContent = '⏳ Erstelle Bild...';
+      const cell = 16;
+      const canvas = document.createElement('canvas');
+      canvas.width = 50 * cell;
+      canvas.height = 50 * cell;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const imgCache = new Map();
+      const loadImg = (src) => {
+        if (imgCache.has(src)) return imgCache.get(src);
+        const p = new Promise(res => {
+          const im = new Image();
+          im.onload = () => res(im);
+          im.onerror = () => res(null);
+          im.src = src;
+        });
+        imgCache.set(src, p);
+        return p;
+      };
+
+      for (let i = 0; i < pixels.length; i++) {
+        const p = pixels.at(i);
+        const x = Number(p.dataset.x) * cell;
+        const y = Number(p.dataset.y) * cell;
+        if (p.dataset.imgSrc && p.dataset.origW) {
+          const im = await loadImg(p.dataset.imgSrc);
+          if (im) {
+            const sx = (Number(p.dataset.origX) / Number(p.dataset.origW)) * im.width;
+            const sy = (Number(p.dataset.origY) / Number(p.dataset.origH)) * im.height;
+            const sw = (12 / Number(p.dataset.origW)) * im.width;
+            const sh = (12 / Number(p.dataset.origH)) * im.height;
+            ctx.drawImage(im, sx, sy, sw, sh, x, y, cell, cell);
+            continue;
+          }
+        }
+        ctx.fillStyle = p.style.backgroundColor || '#090d16';
+        ctx.fillRect(x, y, cell, cell);
+      }
+
+      const link = document.createElement('a');
+      link.download = 'pixel-wand-2500.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      downloadBtn.textContent = '✅ Gespeichert!';
+      setTimeout(() => { downloadBtn.textContent = origText; }, 2200);
     };
 
     shareBtn.onclick = async () => {
@@ -302,6 +370,7 @@
       p.style.backgroundColor = '#090d16';
       p.style.backgroundImage = 'none';
       delete p.dataset.origW;
+      delete p.dataset.imgSrc;
     }
 
     function checkMilestones() {
@@ -526,6 +595,7 @@
             const py = (Number(p.dataset.y) - minY) * 12;
             p.dataset.origW = w; p.dataset.origH = h;
             p.dataset.origX = px; p.dataset.origY = py;
+            p.dataset.imgSrc = dataUrl;
             p.style.backgroundImage = 'url("' + dataUrl + '")';
             p.style.backgroundSize = (w * scale) + 'px ' + (h * scale) + 'px';
             p.style.backgroundPosition = '-' + (px * scale) + 'px -' + (py * scale) + 'px';
@@ -588,6 +658,7 @@
           const partsPos = pxData.bgPos.replace(/px/g, '').replace(/-/g, '').split(' ');
           p.dataset.origW = partsSize.at(0); p.dataset.origH = partsSize.at(1);
           p.dataset.origX = partsPos.at(0); p.dataset.origY = partsPos.at(1);
+          p.dataset.imgSrc = purchase.image_data;
           p.style.backgroundImage = 'url("' + purchase.image_data + '")';
           p.style.backgroundSize = (Number(partsSize.at(0)) * scale) + 'px ' + (Number(partsSize.at(1)) * scale) + 'px';
           p.style.backgroundPosition = '-' + (Number(partsPos.at(0)) * scale) + 'px -' + (Number(partsPos.at(1)) * scale) + 'px';
