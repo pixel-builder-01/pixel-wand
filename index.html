@@ -33,6 +33,17 @@
     .progress-box.goal-reached .progress-bar-sold {
       background: linear-gradient(90deg, #f59e0b, #fbbf24, #fef08a);
     }
+    .milestone-badge {
+      display: none;
+      margin-top: 8px;
+      padding: 5px 10px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 8px;
+      color: #7dd3fc;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
     .goal-banner {
       display: none;
       margin-top: 10px;
@@ -59,11 +70,19 @@
     .btn-clear { background: #334155; color: white; }
     .btn-buy { background: #10b981; color: white; }
     .btn-buy:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sub-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: 14px;
+    }
     .zoom-bar {
       display: flex; align-items: center; gap: 10px; background: #0f172a; border: 1px solid #334155;
-      padding: 6px 16px; border-radius: 999px; margin-bottom: 14px; font-size: 0.85rem; color: #cbd5e1;
+      padding: 6px 16px; border-radius: 999px; font-size: 0.85rem; color: #cbd5e1;
     }
     .zoom-bar input[type="range"] { accent-color: #38bdf8; cursor: pointer; }
+    .btn-share {
+      background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8;
+      border-radius: 999px; padding: 7px 14px; font-size: 0.85rem; font-weight: bold;
+    }
     .workspace { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; align-items: flex-start; max-width: 100%; }
     .grid-outer { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
     .grid-scroll {
@@ -86,14 +105,24 @@
     .pixel { width: var(--px-size); height: var(--px-size); background: #090d16; cursor: crosshair; }
     #grid.scroll-mode .pixel { cursor: grab; }
     .pixel:hover:not(.sold) { box-shadow: inset 0 0 0 1px white; }
+    .pixel.highlight-flash {
+      animation: pixelPulse 0.6s ease-in-out 4;
+      z-index: 5;
+    }
+    @keyframes pixelPulse {
+      0%, 100% { box-shadow: none; transform: scale(1); }
+      50% { box-shadow: 0 0 8px 2px #fbbf24, inset 0 0 0 2px #ffffff; transform: scale(1.25); }
+    }
     .scroll-hint { font-size: 0.78rem; color: #64748b; margin-top: 6px; text-align: center; }
     .footer-info { margin-top: 12px; font-weight: bold; background: #0f172a; padding: 10px 20px; border-radius: 999px; border: 1px solid #334155; text-align: center; }
     .inspect-box { margin-top: 8px; min-height: 24px; text-align: center; font-size: 0.9rem; color: #38bdf8; }
     .sidebar { width: 270px; display: flex; flex-direction: column; gap: 14px; }
     .card { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 14px; }
-    .card h3 { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+    .card h3 { font-size: 1rem; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .card-sub { font-size: 0.75rem; color: #64748b; margin-bottom: 8px; }
     .live-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px #10b981; }
-    .list-item { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+    .list-item { display: flex; flex-direction: column; padding: 6px 4px; border-bottom: 1px solid #1e293b; font-size: 0.9rem; cursor: pointer; border-radius: 6px; transition: background 0.2s; }
+    .list-item:hover { background: rgba(56, 189, 248, 0.1); }
     .list-top { display: flex; justify-content: space-between; align-items: center; }
     .list-msg { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; font-style: italic; }
     .pixel-tag { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
@@ -118,6 +147,7 @@
         <div class="progress-bar-preview" id="progressPreview"></div>
         <div class="progress-bar-sold" id="progressSold"></div>
       </div>
+      <div class="milestone-badge" id="milestoneBadge"></div>
       <div class="goal-banner" id="goalBanner">🎉 ZIEL ERREICHT! Alle 2.500 € Pixel sind vergeben – Danke an alle! 🎉</div>
     </div>
   </div>
@@ -137,10 +167,13 @@
     <button class="btn-buy" id="buyBtn">Speichern</button>
   </div>
 
-  <div class="zoom-bar">
-    <span>🔍 Zoom:</span>
-    <input type="range" id="zoomSlider" min="5" max="22" value="11">
-    <span id="zoomLabel">100%</span>
+  <div class="sub-bar">
+    <div class="zoom-bar">
+      <span>🔍 Zoom:</span>
+      <input type="range" id="zoomSlider" min="5" max="22" value="11">
+      <span id="zoomLabel">100%</span>
+    </div>
+    <button class="btn-share" id="shareBtn">🔗 Wand teilen</button>
   </div>
 
   <div class="workspace">
@@ -153,6 +186,7 @@
     <div class="sidebar">
       <div class="card">
         <h3>🏆 Top Unterstützer</h3>
+        <div class="card-sub">👆 Name antippen, um Pixel aufleuchten zu lassen</div>
         <div id="leaderboard"><span style="color:#64748b;font-size:0.85rem">Lade Daten...</span></div>
       </div>
       <div class="card">
@@ -176,6 +210,7 @@
     const progressSoldEl = document.getElementById('progressSold');
     const progressPreviewEl = document.getElementById('progressPreview');
     const progressBoxEl = document.getElementById('progressBox');
+    const milestoneBadgeEl = document.getElementById('milestoneBadge');
     const goalBannerEl = document.getElementById('goalBanner');
     const gridScrollEl = document.getElementById('gridScroll');
     const leaderboardEl = document.getElementById('leaderboard');
@@ -183,6 +218,7 @@
     const buyBtn = document.getElementById('buyBtn');
     const zoomSlider = document.getElementById('zoomSlider');
     const zoomLabel = document.getElementById('zoomLabel');
+    const shareBtn = document.getElementById('shareBtn');
 
     let toolMode = 'rect';
     let isDragging = false;
@@ -191,10 +227,12 @@
     let currentImageData = null;
     let currentPxSize = window.innerWidth < 600 ? 6 : 11;
     let finaleTriggered = false;
+    let lastMilestone = 0;
+    let initialLoadDone = false;
     let db = null;
     const supporters = {};
-    const activities = [];
-    const pixels = [];
+    const activities = new Array();
+    const pixels = new Array();
     const renderedIds = new Set();
 
     grid.style.setProperty('--px-size', currentPxSize + 'px');
@@ -204,6 +242,44 @@
     document.getElementById('scrollTopBtn').onclick = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+
+    shareBtn.onclick = async () => {
+      const shareData = {
+        title: 'Die 2.500 € Pixel-Wand',
+        text: 'Sichere dir deinen Platz auf der 2.500 € Pixel-Wand! (1 Pixel = 1 €)',
+        url: window.location.href
+      };
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+        } catch (err) {}
+      } else {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          const orig = shareBtn.textContent;
+          shareBtn.textContent = '✅ Link kopiert!';
+          setTimeout(() => { shareBtn.textContent = orig; }, 2200);
+        } catch (err) {
+          alert('Link zum Teilen: ' + window.location.href);
+        }
+      }
+    };
+
+    function highlightOwner(ownerName) {
+      let found = 0;
+      pixels.forEach(p => {
+        p.classList.remove('highlight-flash');
+        if (p.classList.contains('sold') && p.dataset.owner === ownerName) {
+          void p.offsetWidth;
+          p.classList.add('highlight-flash');
+          found++;
+        }
+      });
+      if (found > 0) {
+        inspectBoxEl.textContent = '✨ ' + found + ' Pixel von ' + ownerName + ' hervorgehoben!';
+        gridScrollEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
 
     function setMode(mode, btnId) {
       toolMode = mode;
@@ -228,10 +304,26 @@
       delete p.dataset.origW;
     }
 
+    function checkMilestones() {
+      const steps = new Array(2000, 1500, 1000, 500);
+      const hit = steps.find(m => soldCount >= m);
+      if (hit && hit > lastMilestone) {
+        lastMilestone = hit;
+        if (soldCount < 2500) {
+          milestoneBadgeEl.textContent = '🏅 Etappen-Meilenstein geknackt: Über ' + hit + ' € erreicht!';
+          milestoneBadgeEl.style.display = 'block';
+          if (initialLoadDone && window.confetti) {
+            confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
+          }
+        }
+      }
+    }
+
     function triggerGrandFinale() {
       if (finaleTriggered) return;
       finaleTriggered = true;
 
+      milestoneBadgeEl.style.display = 'none';
       progressBoxEl.classList.add('goal-reached');
       gridScrollEl.classList.add('goal-reached');
       goalBannerEl.style.display = 'block';
@@ -240,7 +332,7 @@
 
       const duration = 2500;
       const end = Date.now() + duration;
-      const colors = ['#fbbf24', '#38bdf8', '#a855f7', '#ec4899', '#34d399'];
+      const colors = new Array('#fbbf24', '#38bdf8', '#a855f7', '#ec4899', '#34d399');
 
       (function frame() {
         confetti({
@@ -263,7 +355,6 @@
         }
       }());
     }
-
     function updateUI() {
       const sel = document.querySelectorAll('.pixel.selected').length;
       selectedCountEl.textContent = sel + ' Pixel (' + sel + ' €)';
@@ -275,6 +366,7 @@
       previewTextEl.textContent = sel > 0 ? ' (+' + sel + ' € Vorschau)' : '';
       percentTextEl.textContent = totalPct.toFixed(1) + '% von 2.500 €';
 
+      checkMilestones();
       if (soldCount >= 2500) {
         triggerGrandFinale();
       }
@@ -287,7 +379,7 @@
       const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
       for (let y = minY; y <= maxY; y++) {
         for (let x = minX; x <= maxX; x++) {
-          const p = pixels[y * 50 + x];
+          const p = pixels.at(y * 50 + x);
           if (p && !p.classList.contains('sold')) {
             p.classList.add('selected');
             p.style.backgroundColor = colorPicker.value;
@@ -302,7 +394,7 @@
       if (toolMode === 'rect') {
         selectRect(startX, startY, x, y);
       } else {
-        const p = pixels[y * 50 + x];
+        const p = pixels.at(y * 50 + x);
         if (p && !p.classList.contains('sold')) {
           p.classList.add('selected');
           p.style.backgroundImage = 'none';
@@ -372,7 +464,7 @@
     grid.ontouchmove = (e) => {
       if (!isDragging || toolMode === 'scroll') return;
       e.preventDefault();
-      const touch = e.touches[0];
+      const touch = e.touches.item(0);
       const target = document.elementFromPoint(touch.clientX, touch.clientY);
       if (target && target.classList.contains('pixel')) {
         handleMoveAt(Number(target.dataset.x), Number(target.dataset.y));
@@ -403,7 +495,7 @@
       });
     };
     document.getElementById('imgUpload').onchange = (e) => {
-      const file = e.target.files[0];
+      const file = e.target.files.item(0);
       if (!file) return;
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
       if (sel.length === 0) {
@@ -458,19 +550,23 @@
     }
 
     function refreshLists() {
-      const top = Object.entries(supporters).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const top = Object.entries(supporters).sort((a, b) => b.at(1) - a.at(1)).slice(0, 5);
       leaderboardEl.innerHTML = top.length
-        ? top.map((item, i) => '<div class="list-item"><div class="list-top"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item[0]) + '</span><span class="pixel-tag">' + item[1] + ' €</span></div></div>').join('')
+        ? top.map((item, i) => '<div class="list-item" data-owner="' + escapeHtml(item.at(0)) + '"><div class="list-top"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item.at(0)) + '</span><span class="pixel-tag">' + item.at(1) + ' €</span></div></div>').join('')
         : '<span style="color:#64748b;font-size:0.85rem">Noch keine Käufer</span>';
 
       activityFeedEl.innerHTML = activities.length
         ? activities.slice(0, 6).map(act =>
-            '<div class="list-item">' +
+            '<div class="list-item" data-owner="' + escapeHtml(act.name) + '">' +
               '<div class="list-top"><span>' + escapeHtml(act.name) + '</span><span class="pixel-tag">+' + act.count + ' Px</span></div>' +
               (act.msg ? '<div class="list-msg">„' + escapeHtml(act.msg) + '“</div>' : '') +
             '</div>'
           ).join('')
         : '<span style="color:#64748b;font-size:0.85rem">Warte auf Pixel...</span>';
+
+      document.querySelectorAll('.list-item').forEach(el => {
+        el.onclick = () => highlightOwner(el.dataset.owner);
+      });
     }
 
     function renderPurchase(purchase) {
@@ -479,7 +575,7 @@
 
       const scale = (currentPxSize + 1) / 12;
       purchase.pixels.forEach(pxData => {
-        const p = pixels[pxData.y * 50 + pxData.x];
+        const p = pixels.at(pxData.y * 50 + pxData.x);
         if (!p) return;
         p.classList.remove('selected');
         p.classList.add('sold');
@@ -490,11 +586,11 @@
         if (purchase.image_data && pxData.bgSize) {
           const partsSize = pxData.bgSize.replace(/px/g, '').split(' ');
           const partsPos = pxData.bgPos.replace(/px/g, '').replace(/-/g, '').split(' ');
-          p.dataset.origW = partsSize[0]; p.dataset.origH = partsSize[1];
-          p.dataset.origX = partsPos[0]; p.dataset.origY = partsPos[1];
+          p.dataset.origW = partsSize.at(0); p.dataset.origH = partsSize.at(1);
+          p.dataset.origX = partsPos.at(0); p.dataset.origY = partsPos.at(1);
           p.style.backgroundImage = 'url("' + purchase.image_data + '")';
-          p.style.backgroundSize = (Number(partsSize[0]) * scale) + 'px ' + (Number(partsSize[1]) * scale) + 'px';
-          p.style.backgroundPosition = '-' + (Number(partsPos[0]) * scale) + 'px -' + (Number(partsPos[1]) * scale) + 'px';
+          p.style.backgroundSize = (Number(partsSize.at(0)) * scale) + 'px ' + (Number(partsSize.at(1)) * scale) + 'px';
+          p.style.backgroundPosition = '-' + (Number(partsPos.at(0)) * scale) + 'px -' + (Number(partsPos.at(1)) * scale) + 'px';
         }
       });
       soldCount += purchase.pixel_count;
@@ -534,6 +630,7 @@
       data.forEach(renderPurchase);
       refreshLists();
       updateUI();
+      initialLoadDone = true;
 
       db.channel('public:purchases')
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'purchases' }, payload => {
@@ -570,7 +667,7 @@
         image_data: currentImageData
       };
 
-      const { data, error } = await db.from('purchases').insert([newEntry]).select();
+      const { data, error } = await db.from('purchases').insert(new Array(newEntry)).select();
 
       buyBtn.disabled = false;
       buyBtn.textContent = 'Speichern';
@@ -580,7 +677,8 @@
         return;
       }
 
-      renderPurchase(data && data[0] ? data[0] : newEntry);
+      const savedRow = (data && data.length > 0) ? data.at(0) : newEntry;
+      renderPurchase(savedRow);
       currentImageData = null;
       ownerMsgInput.value = '';
       if (soldCount < 2500 && window.confetti) {
