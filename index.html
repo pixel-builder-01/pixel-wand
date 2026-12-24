@@ -290,7 +290,18 @@
           freeCount++;
         }
       });
-      inspectBoxEl.textContent = '✨ Noch ' + freeCount + ' von 2.500 Pixeln frei (blinken gerade auf)!';
+
+      if (freeCount === 0) {
+        inspectBoxEl.textContent = '🎉 Alle 2.500 Pixel sind bereits vergeben – die Wand ist komplett voll!';
+        findFreeBtn.textContent = '🚫 Alle 2.500 voll!';
+      } else {
+        inspectBoxEl.textContent = '✨ Noch ' + freeCount + ' von 2.500 Pixeln frei (blinken gerade auf)!';
+        findFreeBtn.textContent = '✨ ' + freeCount + ' frei!';
+      }
+
+      setTimeout(() => {
+        findFreeBtn.textContent = '✨ Freie Plätze';
+      }, 2500);
     };
 
     document.getElementById('scrollTopBtn').onclick = () => {
