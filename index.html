@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Die 2.500 € Pixel-Wand</title>
+  <title>Die 2.500 € Spenden-Pixel-Wand</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
@@ -19,7 +19,15 @@
       background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
     }
-    .subtitle { color: #94a3b8; margin-bottom: 14px; font-size: 0.95rem; }
+    .subtitle { color: #94a3b8; margin-bottom: 10px; font-size: 0.95rem; }
+    .about-toggle {
+      background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 999px; padding: 5px 14px; font-size: 0.82rem; font-weight: bold; margin-bottom: 12px; cursor: pointer;
+    }
+    .about-box {
+      display: none; text-align: left; background: #0f172a; border: 1px solid #334155;
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 0.88rem; color: #cbd5e1; line-height: 1.5;
+    }
     .progress-box { background: #0f172a; border: 1px solid #334155; border-radius: 14px; padding: 12px 16px; transition: all 0.5s ease; }
     .progress-box.goal-reached {
       border-color: #fbbf24;
@@ -116,9 +124,16 @@
       animation: pixelPulse 0.6s ease-in-out 4;
       z-index: 5;
     }
+    .pixel.free-flash {
+      animation: freePulse 0.55s ease-in-out 3;
+    }
     @keyframes pixelPulse {
       0%, 100% { box-shadow: none; transform: scale(1); }
       50% { box-shadow: 0 0 8px 2px #fbbf24, inset 0 0 0 2px #ffffff; transform: scale(1.25); }
+    }
+    @keyframes freePulse {
+      0%, 100% { background-color: #090d16; }
+      50% { background-color: rgba(56, 189, 248, 0.45); }
     }
     .scroll-hint { font-size: 0.78rem; color: #64748b; margin-top: 6px; text-align: center; }
     .footer-info { margin-top: 12px; font-weight: bold; background: #0f172a; padding: 10px 20px; border-radius: 999px; border: 1px solid #334155; text-align: center; }
@@ -143,11 +158,16 @@
 </head>
 <body>
   <div class="header" id="topAnchor">
-    <h1>Die 2.500 € Pixel-Wand</h1>
-    <p class="subtitle">Ziehe ein Viereck auf der Wand auf & lade dein Bild hoch (1 Pixel = 1 €)</p>
+    <h1>Die 2.500 € Spenden-Pixel-Wand</h1>
+    <p class="subtitle">Ziehe ein Viereck auf der Wand auf & lade dein Bild hoch (1 Pixel = 1 € für den guten Zweck)</p>
+    <button class="about-toggle" id="aboutToggleBtn">❓ Wofür ist diese Pixel-Wand?</button>
+    <div class="about-box" id="aboutBox">
+      <strong>Gemeinsam Kindern helfen – Pixel für Pixel! ❤️</strong><br>
+      Die gesamten Einnahmen aus den 2.500 Pixeln (1 Pixel = 1 €) werden an Hilfsorganisationen gespendet, die ärmere Kinder unterstützen – zum Beispiel für sauberes Trinkwasser und den Bau von Brunnen. Wähle dein Feld, lade ein Bild hoch und hilf mit, die 2.500 € voll zu machen!
+    </div>
     <div class="progress-box" id="progressBox">
       <div class="progress-labels">
-        <span><span id="soldText">Verkauft: 0 €</span><span class="preview-tag" id="previewText"></span></span>
+        <span><span id="soldText">Gesammelt: 0 €</span><span class="preview-tag" id="previewText"></span></span>
         <span id="percentText">0.0% von 2.500 €</span>
       </div>
       <div class="progress-bar-bg">
@@ -155,7 +175,7 @@
         <div class="progress-bar-sold" id="progressSold"></div>
       </div>
       <div class="milestone-badge" id="milestoneBadge"></div>
-      <div class="goal-banner" id="goalBanner">🎉 ZIEL ERREICHT! Alle 2.500 € Pixel sind vergeben – Danke an alle! 🎉</div>
+      <div class="goal-banner" id="goalBanner">🎉 ZIEL ERREICHT! Alle 2.500 € Pixel sind vergeben – Danke an alle Spender! 🎉</div>
     </div>
   </div>
 
@@ -180,6 +200,7 @@
       <input type="range" id="zoomSlider" min="5" max="22" value="11">
       <span id="zoomLabel">100%</span>
     </div>
+    <button class="btn-pill" id="findFreeBtn">✨ Freie Plätze</button>
     <button class="btn-pill" id="toggleGridBtn">👁️ Ohne Gitter</button>
     <button class="btn-pill" id="downloadBtn">📸 Wand als Bild</button>
     <button class="btn-pill" id="shareBtn">🔗 Teilen</button>
@@ -190,7 +211,7 @@
       <div class="grid-scroll" id="gridScroll"><div id="grid"></div></div>
       <div class="scroll-hint">💡 Am Handy: „✋ Scrollen“ wählen oder neben dem Rahmen wischen</div>
       <div class="footer-info">Ausgewählt: <span id="selectedCount" style="color:#38bdf8">0 Pixel (0 €)</span></div>
-      <div class="inspect-box" id="inspectBox">Tippe oder fahre über verkaufte Pixel für Infos</div>
+      <div class="inspect-box" id="inspectBox">Tippe oder fahre über vergebene Pixel für Infos</div>
     </div>
     <div class="sidebar">
       <div class="card">
@@ -230,6 +251,9 @@
     const shareBtn = document.getElementById('shareBtn');
     const toggleGridBtn = document.getElementById('toggleGridBtn');
     const downloadBtn = document.getElementById('downloadBtn');
+    const findFreeBtn = document.getElementById('findFreeBtn');
+    const aboutToggleBtn = document.getElementById('aboutToggleBtn');
+    const aboutBox = document.getElementById('aboutBox');
 
     let toolMode = 'rect';
     let isDragging = false;
@@ -249,6 +273,25 @@
     grid.style.setProperty('--px-size', currentPxSize + 'px');
     zoomSlider.value = currentPxSize;
     zoomLabel.textContent = Math.round((currentPxSize / 11) * 100) + '%';
+
+    aboutToggleBtn.onclick = () => {
+      const open = aboutBox.style.display === 'block';
+      aboutBox.style.display = open ? 'none' : 'block';
+      aboutToggleBtn.textContent = open ? '❓ Wofür ist diese Pixel-Wand?' : '✖️ Info schließen';
+    };
+
+    findFreeBtn.onclick = () => {
+      let freeCount = 0;
+      pixels.forEach(p => {
+        p.classList.remove('free-flash');
+        if (!p.classList.contains('sold') && !p.classList.contains('selected')) {
+          void p.offsetWidth;
+          p.classList.add('free-flash');
+          freeCount++;
+        }
+      });
+      inspectBoxEl.textContent = '✨ Noch ' + freeCount + ' von 2.500 Pixeln frei (blinken gerade auf)!';
+    };
 
     document.getElementById('scrollTopBtn').onclick = () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -304,7 +347,7 @@
       }
 
       const link = document.createElement('a');
-      link.download = 'pixel-wand-2500.png';
+      link.download = 'spenden-pixel-wand-2500.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
       downloadBtn.textContent = '✅ Gespeichert!';
@@ -313,8 +356,8 @@
 
     shareBtn.onclick = async () => {
       const shareData = {
-        title: 'Die 2.500 € Pixel-Wand',
-        text: 'Sichere dir deinen Platz auf der 2.500 € Pixel-Wand! (1 Pixel = 1 €)',
+        title: 'Die 2.500 € Spenden-Pixel-Wand',
+        text: 'Hilf Kindern in Not – sichere dir deinen Platz auf der 2.500 € Spenden-Pixel-Wand! (1 Pixel = 1 €)',
         url: window.location.href
       };
       if (navigator.share) {
@@ -379,7 +422,7 @@
       if (hit && hit > lastMilestone) {
         lastMilestone = hit;
         if (soldCount < 2500) {
-          milestoneBadgeEl.textContent = '🏅 Etappen-Meilenstein geknackt: Über ' + hit + ' € erreicht!';
+          milestoneBadgeEl.textContent = '🏅 Etappen-Meilenstein geknackt: Über ' + hit + ' € gesammelt!';
           milestoneBadgeEl.style.display = 'block';
           if (initialLoadDone && window.confetti) {
             confetti({ particleCount: 65, spread: 70, origin: { y: 0.55 } });
@@ -431,7 +474,7 @@
       const totalPct = Math.min(((soldCount + sel) / 2500) * 100, 100);
       progressSoldEl.style.width = soldPct + '%';
       progressPreviewEl.style.width = totalPct + '%';
-      soldTextEl.textContent = 'Verkauft: ' + soldCount + ' €';
+      soldTextEl.textContent = 'Gesammelt: ' + soldCount + ' €';
       previewTextEl.textContent = sel > 0 ? ' (+' + sel + ' € Vorschau)' : '';
       percentTextEl.textContent = totalPct.toFixed(1) + '% von 2.500 €';
 
@@ -477,7 +520,7 @@
       if (px.classList.contains('sold')) {
         const text = px.dataset.msg
           ? '👤 ' + px.dataset.owner + ': „' + px.dataset.msg + '“'
-          : '👤 Reserviert von: ' + px.dataset.owner;
+          : '👤 Unterstützt von: ' + px.dataset.owner;
         inspectBoxEl.textContent = text;
       }
     }
@@ -623,7 +666,7 @@
       const top = Object.entries(supporters).sort((a, b) => b.at(1) - a.at(1)).slice(0, 5);
       leaderboardEl.innerHTML = top.length
         ? top.map((item, i) => '<div class="list-item" data-owner="' + escapeHtml(item.at(0)) + '"><div class="list-top"><span><b>#' + (i + 1) + '</b> ' + escapeHtml(item.at(0)) + '</span><span class="pixel-tag">' + item.at(1) + ' €</span></div></div>').join('')
-        : '<span style="color:#64748b;font-size:0.85rem">Noch keine Käufer</span>';
+        : '<span style="color:#64748b;font-size:0.85rem">Noch keine Spender</span>';
 
       activityFeedEl.innerHTML = activities.length
         ? activities.slice(0, 6).map(act =>
