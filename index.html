@@ -36,6 +36,9 @@
     .progress-bar-preview { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: rgba(56, 189, 248, 0.5); transition: width 0.15s; }
     .progress-bar-sold { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.4s; }
     .progress-box.goal-reached .progress-bar-sold { background: linear-gradient(90deg, #f59e0b, #fbbf24, #fef08a); }
+    .next-milestone {
+      margin-top: 7px; font-size: 0.8rem; color: #94a3b8; font-weight: 600;
+    }
     .milestone-badge {
       display: none; margin-top: 8px; padding: 5px 10px;
       background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.5);
@@ -101,6 +104,18 @@
     .list-msg { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; font-style: italic; }
     .pixel-tag { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
     .scroll-top-btn { position: fixed; bottom: 18px; right: 18px; z-index: 999; background: #38bdf8; color: #090d16; border: 2px solid #0f172a; border-radius: 999px; padding: 11px 15px; font-size: 0.9rem; font-weight: 800; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); cursor: pointer; }
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      z-index: 2000; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-box {
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 18px; padding: 22px;
+      max-width: 340px; width: 100%; text-align: center; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+    }
+    .modal-box h3 { color: #38bdf8; margin-bottom: 8px; font-size: 1.15rem; }
+    .modal-box p { color: #cbd5e1; font-size: 0.88rem; margin-bottom: 14px; }
+    .qr-wrap { background: white; padding: 12px; border-radius: 12px; display: inline-block; margin-bottom: 14px; }
+    .qr-wrap img { display: block; width: 200px; height: 200px; }
   </style>
 </head>
 <body>
@@ -121,6 +136,7 @@
         <div class="progress-bar-preview" id="progressPreview"></div>
         <div class="progress-bar-sold" id="progressSold"></div>
       </div>
+      <div class="next-milestone" id="nextMilestoneText">🎯 Nur noch 500 € bis zum ersten Etappen-Meilenstein!</div>
       <div class="milestone-badge" id="milestoneBadge"></div>
       <div class="goal-banner" id="goalBanner">🎉 ZIEL ERREICHT! Alle 2.500 € Pixel sind vergeben – Danke an alle Spender! 🎉</div>
     </div>
@@ -155,6 +171,7 @@
     <button class="btn-pill" id="findFreeBtn">✨ Freie Plätze</button>
     <button class="btn-pill" id="toggleGridBtn">👁️ Ohne Gitter</button>
     <button class="btn-pill" id="downloadBtn">📸 Wand als Bild</button>
+    <button class="btn-pill" id="qrBtn">📱 QR-Code</button>
     <button class="btn-pill" id="shareBtn">🔗 Teilen</button>
   </div>
 
@@ -178,6 +195,15 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-box">
+      <h3>📱 Spenden-Wand scannen</h3>
+      <p>Einfach mit der Handy-Kamera scannen und sofort Pixel auswählen:</p>
+      <div class="qr-wrap"><img id="qrImg" alt="QR-Code zur Pixel-Wand"></div><br>
+      <button class="btn-pill" id="closeQrBtn">✖️ Schließen</button>
+    </div>
+  </div>
+
   <button class="scroll-top-btn" id="scrollTopBtn" title="Nach oben">⬆️ Oben</button>
   <script>
     const grid = document.getElementById('grid');
@@ -192,6 +218,7 @@
     const progressSoldEl = document.getElementById('progressSold');
     const progressPreviewEl = document.getElementById('progressPreview');
     const progressBoxEl = document.getElementById('progressBox');
+    const nextMilestoneTextEl = document.getElementById('nextMilestoneText');
     const milestoneBadgeEl = document.getElementById('milestoneBadge');
     const goalBannerEl = document.getElementById('goalBanner');
     const gridScrollEl = document.getElementById('gridScroll');
@@ -209,6 +236,10 @@
     const certBanner = document.getElementById('certBanner');
     const certText = document.getElementById('certText');
     const downloadCertBtn = document.getElementById('downloadCertBtn');
+    const qrBtn = document.getElementById('qrBtn');
+    const qrModal = document.getElementById('qrModal');
+    const qrImg = document.getElementById('qrImg');
+    const closeQrBtn = document.getElementById('closeQrBtn');
 
     let toolMode = 'rect';
     let isDragging = false;
@@ -229,6 +260,14 @@
     grid.style.setProperty('--px-size', currentPxSize + 'px');
     zoomSlider.value = currentPxSize;
     zoomLabel.textContent = Math.round((currentPxSize / 11) * 100) + '%';
+
+    qrBtn.onclick = () => {
+      const api = 'https://api.' + 'qrserver.' + 'com/v1/create-qr-code/?size=220x220&data=';
+      qrImg.src = api + encodeURIComponent(window.location.href);
+      qrModal.style.display = 'flex';
+    };
+    closeQrBtn.onclick = () => { qrModal.style.display = 'none'; };
+    qrModal.onclick = (e) => { if (e.target === qrModal) qrModal.style.display = 'none'; };
 
     downloadCertBtn.onclick = () => {
       if (!lastDonation) return;
@@ -431,6 +470,7 @@
       if (finaleTriggered) return;
       finaleTriggered = true;
       milestoneBadgeEl.style.display = 'none';
+      nextMilestoneTextEl.style.display = 'none';
       progressBoxEl.classList.add('goal-reached');
       gridScrollEl.classList.add('goal-reached');
       goalBannerEl.style.display = 'block';
@@ -455,6 +495,17 @@
       soldTextEl.textContent = 'Gesammelt: ' + soldCount + ' €';
       previewTextEl.textContent = sel > 0 ? ' (+' + sel + ' € Vorschau)' : '';
       percentTextEl.textContent = totalPct.toFixed(1) + '% von 2.500 €';
+
+      const currentTotal = soldCount + sel;
+      if (currentTotal < 2500) {
+        const nextTarget = Math.min((Math.floor(currentTotal / 500) + 1) * 500, 2500);
+        const diff = nextTarget - currentTotal;
+        nextMilestoneTextEl.style.display = 'block';
+        nextMilestoneTextEl.textContent = '🎯 Nur noch ' + diff + ' € bis zur ' + nextTarget + '-€-Marke!';
+      } else {
+        nextMilestoneTextEl.style.display = 'none';
+      }
+
       checkMilestones();
       if (soldCount >= 2500) { triggerGrandFinale(); }
     }
