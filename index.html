@@ -36,9 +36,7 @@
     .progress-bar-preview { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: rgba(56, 189, 248, 0.5); transition: width 0.15s; }
     .progress-bar-sold { position: absolute; top: 0; left: 0; height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.4s; }
     .progress-box.goal-reached .progress-bar-sold { background: linear-gradient(90deg, #f59e0b, #fbbf24, #fef08a); }
-    .next-milestone {
-      margin-top: 7px; font-size: 0.8rem; color: #94a3b8; font-weight: 600;
-    }
+    .next-milestone { margin-top: 7px; font-size: 0.8rem; color: #94a3b8; font-weight: 600; }
     .milestone-badge {
       display: none; margin-top: 8px; padding: 5px 10px;
       background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.5);
@@ -105,17 +103,28 @@
     .pixel-tag { background: rgba(16, 185, 129, 0.2); color: #34d399; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
     .scroll-top-btn { position: fixed; bottom: 18px; right: 18px; z-index: 999; background: #38bdf8; color: #090d16; border: 2px solid #0f172a; border-radius: 999px; padding: 11px 15px; font-size: 0.9rem; font-weight: 800; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); cursor: pointer; }
     .modal-overlay {
-      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82);
+      display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
       z-index: 2000; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-box {
       background: #0f172a; border: 2px solid #38bdf8; border-radius: 18px; padding: 22px;
-      max-width: 340px; width: 100%; text-align: center; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+      max-width: 390px; width: 100%; text-align: center; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
     }
-    .modal-box h3 { color: #38bdf8; margin-bottom: 8px; font-size: 1.15rem; }
-    .modal-box p { color: #cbd5e1; font-size: 0.88rem; margin-bottom: 14px; }
+    .modal-box h3 { color: #38bdf8; margin-bottom: 8px; font-size: 1.2rem; }
+    .modal-box p { color: #cbd5e1; font-size: 0.9rem; margin-bottom: 14px; line-height: 1.45; }
     .qr-wrap { background: white; padding: 12px; border-radius: 12px; display: inline-block; margin-bottom: 14px; }
     .qr-wrap img { display: block; width: 200px; height: 200px; }
+    .btn-paypal {
+      display: block; width: 100%; background: #0070ba; color: white; text-decoration: none;
+      padding: 12px 16px; border-radius: 10px; font-weight: 800; font-size: 0.95rem; margin-bottom: 10px;
+    }
+    .btn-confirm-pay {
+      display: block; width: 100%; background: #10b981; color: white;
+      padding: 12px 16px; border-radius: 10px; font-weight: 800; font-size: 0.95rem; margin-bottom: 8px;
+    }
+    .btn-cancel-pay {
+      background: transparent; color: #94a3b8; font-size: 0.85rem; padding: 6px 12px;
+    }
   </style>
 </head>
 <body>
@@ -204,8 +213,20 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="paypalModal">
+    <div class="modal-box">
+      <h3>💳 Spende abschließen</h3>
+      <p id="paypalInfoText">Bitte sende deine Spende per PayPal und bestätige danach kurz, damit deine Pixel eingetragen werden.</p>
+      <a class="btn-paypal" id="paypalOpenLink" href="#" target="_blank" rel="noopener noreferrer">1. Jetzt per PayPal spenden</a>
+      <button class="btn-confirm-pay" id="confirmPayBtn">2. ✅ Ich habe gespendet – Pixel eintragen</button>
+      <button class="btn-cancel-pay" id="cancelPayBtn">Abbrechen</button>
+    </div>
+  </div>
+
   <button class="scroll-top-btn" id="scrollTopBtn" title="Nach oben">⬆️ Oben</button>
   <script>
+    const PAYPAL_ME_NAME = 'test';
+
     const grid = document.getElementById('grid');
     const colorPicker = document.getElementById('colorPicker');
     const ownerNameInput = document.getElementById('ownerName');
@@ -240,6 +261,11 @@
     const qrModal = document.getElementById('qrModal');
     const qrImg = document.getElementById('qrImg');
     const closeQrBtn = document.getElementById('closeQrBtn');
+    const paypalModal = document.getElementById('paypalModal');
+    const paypalInfoText = document.getElementById('paypalInfoText');
+    const paypalOpenLink = document.getElementById('paypalOpenLink');
+    const confirmPayBtn = document.getElementById('confirmPayBtn');
+    const cancelPayBtn = document.getElementById('cancelPayBtn');
 
     function getDeviceAnonName() {
       let tag = localStorage.getItem('pixel_device_tag');
@@ -262,6 +288,7 @@
     let lastMilestone = 0;
     let initialLoadDone = false;
     let lastDonation = null;
+    let pendingSave = null;
     let db = null;
     const supporters = {};
     const activities = new Array();
@@ -279,6 +306,11 @@
     };
     closeQrBtn.onclick = () => { qrModal.style.display = 'none'; };
     qrModal.onclick = (e) => { if (e.target === qrModal) qrModal.style.display = 'none'; };
+
+    cancelPayBtn.onclick = () => {
+      pendingSave = null;
+      paypalModal.style.display = 'none';
+    };
 
     downloadCertBtn.onclick = () => {
       if (!lastDonation) return;
@@ -326,7 +358,6 @@
       link.href = c.toDataURL('image/png');
       link.click();
     };
-
     aboutToggleBtn.onclick = () => {
       const open = aboutBox.style.display === 'block';
       aboutBox.style.display = open ? 'none' : 'block';
@@ -789,7 +820,7 @@
         .subscribe();
     }
 
-    buyBtn.onclick = async () => {
+    buyBtn.onclick = () => {
       if (!db) return alert('Datenbank wird noch geladen, bitte kurz warten...');
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
       if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
@@ -801,9 +832,6 @@
         return alert('Bitte verwende einen freundlichen Namen und eine angemessene Nachricht für unsere Spendenaktion!');
       }
 
-      buyBtn.disabled = true;
-      buyBtn.textContent = 'Speichert...';
-
       const pixelPayload = sel.map(p => ({
         x: Number(p.dataset.x),
         y: Number(p.dataset.y),
@@ -812,7 +840,7 @@
         bgPos: p.dataset.origW ? '-' + p.dataset.origX + 'px -' + p.dataset.origY + 'px' : ''
       }));
 
-      const newEntry = {
+      pendingSave = {
         owner_name: name,
         message: msg,
         pixel_count: sel.length,
@@ -820,7 +848,23 @@
         image_data: currentImageData
       };
 
-      const { data, error } = await db.from('purchases').insert(new Array(newEntry)).select();
+      const ppUrl = 'https://www.' + 'paypal.' + 'me/' + encodeURIComponent(PAYPAL_ME_NAME) + '/' + sel.length + 'EUR';
+      paypalOpenLink.href = ppUrl;
+      paypalOpenLink.textContent = '1. 💳 Jetzt ' + sel.length + ' € per PayPal spenden';
+      paypalInfoText.innerHTML = 'Bitte sende <b>' + sel.length + ' €</b> über PayPal (gib im Betreff am besten <b>' + escapeHtml(name) + '</b> an) und bestätige danach unten.';
+      paypalModal.style.display = 'flex';
+    };
+
+    confirmPayBtn.onclick = async () => {
+      if (!pendingSave || !db) return;
+      const entryToSave = pendingSave;
+      pendingSave = null;
+      paypalModal.style.display = 'none';
+
+      buyBtn.disabled = true;
+      buyBtn.textContent = 'Speichert...';
+
+      const { data, error } = await db.from('purchases').insert(new Array(entryToSave)).select();
 
       buyBtn.disabled = false;
       buyBtn.textContent = 'Speichern';
@@ -830,11 +874,11 @@
         return;
       }
 
-      const savedRow = (data && data.length > 0) ? data.at(0) : newEntry;
+      const savedRow = (data && data.length > 0) ? data.at(0) : entryToSave;
       renderPurchase(savedRow);
 
-      lastDonation = { name: name, count: sel.length };
-      certText.textContent = '🎉 Danke ' + name + ' für ' + sel.length + ' € Spende!';
+      lastDonation = { name: entryToSave.owner_name, count: entryToSave.pixel_count };
+      certText.textContent = '🎉 Danke ' + entryToSave.owner_name + ' für ' + entryToSave.pixel_count + ' € Spende!';
       certBanner.style.display = 'flex';
 
       currentImageData = null;
