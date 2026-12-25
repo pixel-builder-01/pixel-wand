@@ -241,6 +241,17 @@
     const qrImg = document.getElementById('qrImg');
     const closeQrBtn = document.getElementById('closeQrBtn');
 
+    function getDeviceAnonName() {
+      let tag = localStorage.getItem('pixel_device_tag');
+      if (!tag) {
+        tag = String(Math.floor(1000 + Math.random() * 9000));
+        localStorage.setItem('pixel_device_tag', tag);
+      }
+      return 'Anonym #' + tag;
+    }
+    const deviceAnonName = getDeviceAnonName();
+    ownerNameInput.placeholder = deviceAnonName;
+
     let toolMode = 'rect';
     let isDragging = false;
     let startX = 0, startY = 0;
@@ -783,7 +794,7 @@
       const sel = Array.from(document.querySelectorAll('.pixel.selected'));
       if (sel.length === 0) return alert('Bitte ziehe zuerst ein Viereck auf der Wand auf!');
 
-      const name = ownerNameInput.value.trim() || 'Anonym';
+      const name = ownerNameInput.value.trim() || deviceAnonName;
       const msg = ownerMsgInput.value.trim();
 
       if (containsBadWords(name) || containsBadWords(msg)) {
